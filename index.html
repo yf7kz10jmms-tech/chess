@@ -31,16 +31,41 @@
     @keyframes pop{0%{opacity:0;transform:translate(-50%,-40%) scale(.85)}15%,85%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(.95)}}
     .fx-toast{animation:pop 2.2s ease forwards}
     .modal-card{position:relative;z-index:1}
+    #modal.victory-pending .modal-card{opacity:0;transform:translateY(28px) scale(.82)}
+    #modal.victory-reveal .modal-card{animation:win-card-arrive .78s cubic-bezier(.16,1,.3,1) both}
     .victory-fx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+    .victory-stage{--stage-glow:rgba(139,92,246,.36);position:absolute;inset:0;z-index:0;overflow:hidden;opacity:0;background:radial-gradient(ellipse at 50% 38%,var(--stage-glow),transparent 68%),linear-gradient(145deg,rgba(8,10,24,.15),rgba(8,10,24,.74));animation:stage-bloom 5.1s ease-out both}
+    .victory-stage::before{content:"";position:absolute;inset:-20%;background:radial-gradient(ellipse at 50% 38%,transparent 10%,var(--stage-glow) 34%,transparent 72%);filter:blur(20px);animation:stage-pulse 4.8s ease-in-out both}
+    .victory-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 28%,rgba(255,255,255,.16) 49%,transparent 58%);mix-blend-mode:screen;opacity:0;animation:stage-flare 4.8s .25s ease-out both}
+    .stage-gojo{--stage-glow:rgba(34,211,238,.32)}
+    .stage-maho{--stage-glow:rgba(245,158,11,.34)}
+    .stage-diavolo{--stage-glow:rgba(244,63,94,.32)}
+    .stage-rays{position:absolute;left:50%;top:38%;width:180vmax;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 0deg,transparent 0deg 5deg,var(--stage-glow) 6deg 7deg,transparent 8deg 15deg);mask:radial-gradient(circle,transparent 0 16%,#000 29%,transparent 68%);filter:blur(1px);opacity:0;transform:translate(-50%,-50%) scale(.12) rotate(-35deg);animation:stage-rays 5s cubic-bezier(.15,.7,.25,1) both}
+    .stage-ring{position:absolute;left:50%;top:38%;width:min(16vw,180px);aspect-ratio:1;border:1px solid rgba(255,255,255,.65);border-radius:50%;box-shadow:0 0 36px var(--stage-glow),inset 0 0 32px var(--stage-glow);opacity:0;transform:translate(-50%,-50%) scale(.15);animation:stage-ring 4.7s .2s cubic-bezier(.12,.75,.22,1) both}
+    .stage-sweep{position:absolute;top:-10%;bottom:-10%;left:0;width:38vw;min-width:180px;background:linear-gradient(90deg,transparent,var(--stage-glow),rgba(255,255,255,.32),var(--stage-glow),transparent);filter:blur(12px);opacity:0;transform:translateX(-150%) skewX(-18deg);animation:stage-sweep 4.4s .4s cubic-bezier(.2,.7,.2,1) both}
+    .victory-blast{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+    .victory-blast.is-finale .blast-rays{animation-delay:5.1s;animation-duration:2.6s}
+    .victory-blast.is-finale .blast-ring{animation-delay:5.35s}
+    .victory-blast.is-finale .blast-ring.ring-two{animation-delay:5.48s}
+    .victory-blast.is-finale .blast-ring.ring-three{animation-delay:5.61s}
+    .victory-blast.is-finale .blast-core{animation-delay:5.15s}
+    .victory-blast.is-finale .blast-flash{animation-delay:6.95s}
+    .blast-rays{position:absolute;left:50%;top:34%;width:min(130vw,1100px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.0) 0deg 7deg,rgba(255,255,255,.65) 8deg 9deg,rgba(255,255,255,0) 10deg 18deg);mask:radial-gradient(circle,transparent 0 14%,#000 29%,transparent 72%);filter:drop-shadow(0 0 16px rgba(255,255,255,.55));opacity:0;transform:translate(-50%,-50%) scale(.12);animation:blast-rays 2.9s .35s cubic-bezier(.12,.75,.22,1) both}
+    .blast-ring{position:absolute;left:50%;top:34%;width:min(20vw,180px);aspect-ratio:1;border:2px solid rgba(255,255,255,.9);border-radius:50%;box-shadow:0 0 32px rgba(255,255,255,.45),inset 0 0 22px rgba(255,255,255,.2);opacity:0;transform:translate(-50%,-50%) scale(.1);animation:blast-ring 1.8s cubic-bezier(.12,.7,.2,1) both}
+    .blast-ring.ring-two{border-color:rgba(196,181,253,.95);animation-delay:.12s}
+    .blast-ring.ring-three{border-color:rgba(103,232,249,.9);animation-delay:.24s}
+    .blast-core{position:absolute;left:50%;top:34%;width:min(42vw,420px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 0 3%,rgba(255,255,255,.96) 6%,rgba(196,181,253,.92) 15%,rgba(139,92,246,.48) 35%,rgba(34,211,238,.18) 58%,transparent 72%);filter:blur(1px) drop-shadow(0 0 30px rgba(255,255,255,.9));opacity:0;transform:translate(-50%,-50%) scale(.05);animation:blast-core 2.4s .35s cubic-bezier(.16,.8,.25,1) both}
+    .blast-flash{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 34%,rgba(255,255,255,.95),rgba(196,181,253,.48) 12%,rgba(34,211,238,.12) 30%,transparent 58%);opacity:0;animation:blast-flash .9s 2s ease-out both}
+    .blast-debris{position:absolute;left:50%;top:34%;width:var(--size);height:var(--size);border-radius:2px;background:var(--glow);box-shadow:0 0 13px 3px var(--glow);opacity:0;animation:blast-debris 1.9s var(--delay) cubic-bezier(.12,.65,.25,1) both}
     .victory-scene{position:absolute;inset:0;overflow:hidden;isolation:isolate}
     .victory-scene::before{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 34%,rgba(106,74,201,.24),transparent 55%);animation:victory-wash 4.8s ease-out both}
     .victory-scene::after{content:"";position:absolute;inset:-20%;z-index:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(5,7,18,.5) 100%);opacity:0;animation:victory-vignette 4.8s ease-out both}
     .victory-converge::before{background:radial-gradient(ellipse at 50% 34%,rgba(34,211,238,.18),rgba(139,92,246,.2) 28%,transparent 62%)}
     .victory-adaptation::before{background:radial-gradient(ellipse at 50% 34%,rgba(251,191,36,.2),rgba(217,119,6,.12) 28%,transparent 62%)}
     .victory-fracture::before{background:radial-gradient(ellipse at 50% 34%,rgba(251,113,133,.18),rgba(127,29,29,.17) 28%,transparent 62%)}
-    .victory-converge{animation:impact-rattle 4.8s 1.25s both}
-    .victory-adaptation{animation:wheel-quake 4.8s .65s both}
-    .victory-fracture{animation:time-warp 4.8s .6s both}
+    .victory-converge{animation:impact-rattle 3.8s 1s both}
+    .victory-adaptation{animation:wheel-quake 4s .5s both}
+    .victory-fracture{animation:time-warp 4s .5s both}
     .victory-core{position:absolute;left:50%;top:34%;z-index:1;width:min(72vw,620px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%}
     .victory-layer{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
     .victory-converge .converge-halo{width:84%;height:84%;background:radial-gradient(circle,rgba(121,89,255,.2),rgba(41,210,255,.08) 36%,transparent 68%);filter:blur(16px);animation:halo-bloom 3.8s ease-out both}
@@ -109,7 +134,19 @@
     @keyframes impact-rattle{0%,100%{transform:translate(0,0)}12%{transform:translate(2px,-1px)}24%{transform:translate(-3px,1px)}38%{transform:translate(2px,2px)}52%{transform:translate(-1px,-2px)}68%{transform:translate(1px,1px)}}
     @keyframes wheel-quake{0%,100%{transform:translate(0,0)}18%{transform:translate(1px,-1px)}36%{transform:translate(-2px,1px)}54%{transform:translate(1px,1px)}72%{transform:translate(-1px,-1px)}}
     @keyframes time-warp{0%,100%{transform:translate(0,0) skewX(0)}12%{transform:translate(-2px,0) skewX(-.2deg)}24%{transform:translate(2px,1px) skewX(.25deg)}38%{transform:translate(-1px,-1px) skewX(-.15deg)}}
-    @media(prefers-reduced-motion:reduce){.victory-fx *,.victory-scene::before,.victory-scene::after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+    @keyframes blast-rays{0%{opacity:0;transform:translate(-50%,-50%) scale(.12) rotate(-35deg)}20%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15) rotate(45deg)}}
+    @keyframes blast-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}18%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(8)}}
+    @keyframes blast-core{0%{opacity:0;transform:translate(-50%,-50%) scale(.05)}25%{opacity:1;transform:translate(-50%,-50%) scale(.45)}42%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.4)}}
+    @keyframes blast-flash{0%,100%{opacity:0}18%{opacity:.95}45%{opacity:.2}}
+    @keyframes blast-debris{0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(0)}16%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.1) rotate(var(--spin))}}
+    @keyframes stage-bloom{0%{opacity:0}12%{opacity:1}75%{opacity:.82}100%{opacity:0}}
+    @keyframes stage-pulse{0%{opacity:0;transform:scale(.55)}28%{opacity:.95}65%{opacity:.62;transform:scale(1.16)}100%{opacity:0;transform:scale(1.42)}}
+    @keyframes stage-flare{0%,100%{opacity:0;transform:translateX(-45%)}30%{opacity:.8}65%{opacity:.25;transform:translateX(38%)}}
+    @keyframes stage-rays{0%{opacity:0;transform:translate(-50%,-50%) scale(.12) rotate(-35deg)}20%{opacity:.62}72%{opacity:.38;transform:translate(-50%,-50%) scale(1.05) rotate(130deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.4) rotate(190deg)}}
+    @keyframes stage-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.15)}20%{opacity:.8}100%{opacity:0;transform:translate(-50%,-50%) scale(9)}}
+    @keyframes stage-sweep{0%{opacity:0;transform:translateX(-150%) skewX(-18deg)}25%{opacity:.72}65%{opacity:.24}100%{opacity:0;transform:translateX(390%) skewX(-18deg)}}
+    @keyframes win-card-arrive{0%{opacity:0;transform:translateY(28px) scale(.82);filter:blur(8px)}70%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+    @media(prefers-reduced-motion:reduce){.victory-fx *,.victory-scene::before,.victory-scene::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important}#modal.victory-reveal .modal-card{animation-duration:.01ms!important}}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -340,7 +377,7 @@
     let maho = {w:null,b:null}, gojo = {w:null,b:null}, kc = {w:null,b:null};
     let game = new Chess(), selectedSq = null, legalTargets = [], lastMove = null;
     let currentBot = BOTS[0], botState = {}, isBotThinking = false, isGameOver = false, historyLog = [];
-    let gameEndingSpecial = null, victoryAnimationTimer = null, victoryAnimationId = 0;
+    let gameEndingSpecial = null, victoryAnimationTimer = null, victoryRevealTimer = null, victoryAnimationId = 0;
     let kcActionMode = null; // 'pickIdentity' | 'swapPawn' | 'epitaphPiece' | 'epitaphDest' | 'timeEraseTele'
     let epitaphChosenFrom = null;
     let pendingTimeErase = null; // { victimColor, preFen, preState, oppMove, postFen }
@@ -772,7 +809,10 @@
     }
 
     function toast(title, msg) {
-      document.getElementById('toast-layer').innerHTML = `<div class="fx-toast absolute top-1/2 left-1/2 bg-gray-950/95 border-2 border-purple-400 px-4 py-2 rounded-xl shadow-2xl text-center max-w-[90%]"><div class="text-xs font-extrabold text-amber-300 uppercase">title</div><divclass="text-[11px]font-semiboldtext-whitemt-0.5">{msg}</div></div>`;
+      const layer = document.getElementById('toast-layer');
+      layer.innerHTML = '<div class="fx-toast absolute top-1/2 left-1/2 bg-gray-950/95 border-2 border-purple-400 px-4 py-2 rounded-xl shadow-2xl text-center max-w-[90%]"><div class="toast-title text-xs font-extrabold text-amber-300 uppercase"></div><div class="toast-message text-[11px] font-semibold text-white mt-0.5"></div></div>';
+      layer.querySelector('.toast-title').textContent = title;
+      layer.querySelector('.toast-message').textContent = msg;
     }
 
     // 5. MINIMAX ENGINE
@@ -832,7 +872,7 @@
       orientation = isTwoPlayer ? 'w' : playerColor;
       document.getElementById('modal').classList.add('hidden');
       document.getElementById('modal').classList.remove('flex');
-      document.getElementById('bot-chat').textContent = isTwoPlayer ? '"2-Player Pass & Play ready!"' : currentBot.intro;
+      document.getElementById('bot-chat').textContent = isTwoPlayer ? '2-Player Pass & Play ready!' : currentBot.intro;
       document.getElementById('move-history').innerHTML = '<div class="text-gray-500 italic">Game started.</div>';
       updateAllUI();
       if (!isTwoPlayer && playerColor === 'b' && !kcActionMode) triggerBotTurn();
@@ -1150,13 +1190,13 @@
         const canErase = Boolean(pendingTimeErase && pendingTimeErase.victimColor === side && !isBotThinking && !isGameOver);
         document.getElementById('btn-kc-erase').disabled = !canErase;
 
-        document.getElementById('kc-cd1').textContent = `Switch:k.switchCd|Swap:{k.swapCd}`;
-        document.getElementById('kc-cd2').textContent = `Epitaph:k.epitaphCd|Erase:{k.eraseCd}/${k.eraseMaxCd}`;
+        document.getElementById('kc-cd1').textContent = `Switch: ${k.switchCd} | Swap: ${k.swapCd}`;
+        document.getElementById('kc-cd2').textContent = `Epitaph: ${k.epitaphCd} | Erase: ${k.eraseCd}/${k.eraseMaxCd}`;
 
         const banner = document.getElementById('kc-action-banner');
         if (kcActionMode === 'pickIdentity') { banner.textContent = 'Click one of your 8 Pawns to secretly assign Doppio!'; banner.classList.remove('hidden'); }
         else if (kcActionMode === 'swapPawn') { banner.textContent = 'Click any friendly Pawn to swap places with Doppio!'; banner.classList.remove('hidden'); }
-        else if (kcActionMode === 'epitaphPiece') { banner.textContent = epitaphChosenFrom ? `Selected epitaphChosenFrom—nowclickdestinationsquare!`:`{cName(oppOf(side))}: Click the piece you will move next turn!`; banner.classList.remove('hidden'); }
+        else if (kcActionMode === 'epitaphPiece') { banner.textContent = epitaphChosenFrom ? `Selected ${epitaphChosenFrom} — now click its destination square!` : `${cName(oppOf(side))}: Click the piece you will move next turn!`; banner.classList.remove('hidden'); }
         else if (kcActionMode === 'timeEraseTele') { banner.textContent = '⏱️ TIME ERASED! Click ANY empty square to teleport Diavolo!'; banner.classList.remove('hidden'); }
         else if (canErase) { banner.textContent = '⚡ Opponent just moved! Click Time Erase to void their capture/check!'; banner.classList.remove('hidden'); }
         else banner.classList.add('hidden');
@@ -1291,14 +1331,18 @@
 
     function updateHistory() {
       const el = document.getElementById('move-history'); if (!historyLog.length) return;
-      let h = ''; for (let i=0;i<historyLog.length;i+=2) h += `<div class="grid grid-cols-12 px-1"><span class="col-span-3 text-gray-500">i/2+1.</span><spanclass="col-span-4text-whitetruncate">{historyLog[i]||''}</span><span class="col-span-5 text-purple-300 truncate">${historyLog[i+1]||''}</span></div>`;
+      let h = ''; for (let i=0;i<historyLog.length;i+=2) h += `<div class="grid grid-cols-12 px-1"><span class="col-span-3 text-gray-500">${Math.floor(i/2)+1}.</span><span class="col-span-4 text-white truncate">${historyLog[i]||''}</span><span class="col-span-5 text-purple-300 truncate">${historyLog[i+1]||''}</span></div>`;
       el.innerHTML = h; el.scrollTop = el.scrollHeight;
     }
 
     function clearVictoryAnimation() {
       if (victoryAnimationTimer) clearTimeout(victoryAnimationTimer);
+      if (victoryRevealTimer) clearTimeout(victoryRevealTimer);
       victoryAnimationTimer = null;
+      victoryRevealTimer = null;
       victoryAnimationId++;
+      const modal = document.getElementById('modal');
+      if (modal) modal.classList.remove('victory-pending', 'victory-reveal');
       const fx = document.getElementById('victory-fx');
       if (fx) {
         fx.replaceChildren();
@@ -1310,21 +1354,20 @@
       const fx = document.getElementById('victory-fx');
       if (!fx) return;
       const scenes = {
+        generic: '',
         gojo: '<div class="victory-scene victory-converge"><div class="victory-core"><div class="victory-layer converge-halo"></div><div class="victory-layer converge-corona"></div><div class="victory-layer converge-orbit"></div><div class="victory-layer converge-orbit orbit-two"></div><div class="victory-layer converge-orbit orbit-three"></div><div class="converge-ray ray-one"></div><div class="converge-ray ray-two"></div><div class="converge-ray ray-three"></div><div class="converge-ray ray-four"></div><div class="converge-stream stream-cyan"></div><div class="converge-stream stream-violet"></div><div class="victory-layer converge-orb"></div><div class="victory-layer converge-ripple"></div><div class="victory-layer converge-ripple ripple-two"></div></div><div class="converge-flash"></div></div>',
         maho: '<div class="victory-scene victory-adaptation"><div class="victory-core"><div class="victory-layer adapt-aura"></div><div class="victory-layer adapt-orbit"></div><div class="victory-layer adapt-spokes"></div><div class="victory-layer adapt-ring"></div><div class="victory-layer adapt-wheel"></div><div class="victory-layer adapt-ring adapt-inner"></div><div class="victory-layer adapt-pulse-ring"></div><div class="victory-layer adapt-core"></div></div></div>',
         diavolo: '<div class="victory-scene victory-fracture"><div class="victory-core"><div class="victory-layer time-echo"></div><div class="victory-layer time-echo echo-two"></div><div class="victory-layer time-echo echo-three"></div><div class="victory-layer time-shard" style="--dx:-180px;--dy:-120px"></div><div class="victory-layer time-shard shard-two" style="--dx:170px;--dy:-95px"></div><div class="victory-layer time-shard shard-three" style="--dx:30px;--dy:145px"></div><div class="victory-layer time-shard shard-four" style="--dx:-135px;--dy:115px"></div><div class="victory-layer time-shard shard-five" style="--dx:140px;--dy:95px"></div></div><div class="time-slice"></div><div class="time-slice slice-two"></div><div class="time-slice slice-three"></div><div class="time-glitch glitch-one"></div><div class="time-glitch glitch-two"></div><div class="time-glitch glitch-three"></div></div>'
       };
-      if (!scenes[special]) {
-        clearVictoryAnimation();
-        return;
-      }
+      const effect = scenes[special] ? special : 'generic';
       if (victoryAnimationTimer) clearTimeout(victoryAnimationTimer);
       const runId = ++victoryAnimationId;
       const palette = {
         gojo: ['#a5f3fc', '#c4b5fd', '#f0f9ff'],
         maho: ['#fcd34d', '#fef3c7', '#fb923c'],
-        diavolo: ['#fda4af', '#ffe4e6', '#fb7185']
-      }[special];
+        diavolo: ['#fda4af', '#ffe4e6', '#fb7185'],
+        generic: ['#c4b5fd', '#a5f3fc', '#fff']
+      }[effect];
       const particles = Array.from({ length: 28 }, (_, i) => {
         const x = 5 + (i * 37) % 90, y = 12 + (i * 23) % 67;
         const delay = (i % 8) * 0.09;
@@ -1332,23 +1375,46 @@
         const dy = -65 - (i * 19) % 105;
         const size = 2 + i % 4, duration = 2.2 + (i % 5) * 0.28;
         const glow = palette[i % palette.length];
-        return `<i class="victory-particle particle-${special}" style="--x:${x}%;--y:${y}%;--delay:${delay}s;--dx:${dx}px;--dy:${dy}px;--size:${size}px;--duration:${duration}s;--tail:${12 + (i % 5) * 5}px;--glow:${glow}"></i>`;
+        return `<i class="victory-particle particle-${effect}" style="--x:${x}%;--y:${y}%;--delay:${delay}s;--dx:${dx}px;--dy:${dy}px;--size:${size}px;--duration:${duration}s;--tail:${12 + (i % 5) * 5}px;--glow:${glow}"></i>`;
       }).join('');
-      fx.innerHTML = scenes[special] + particles;
+      const debris = Array.from({ length: 34 }, (_, i) => {
+        const angle = (Math.PI * 2 * i) / 34, distance = 130 + (i * 41) % 310;
+        const dx = Math.round(Math.cos(angle) * distance), dy = Math.round(Math.sin(angle) * distance);
+        const size = 3 + i % 6, delay = 1.82 + (i % 7) * 0.035, spin = `${(i % 2 ? 1 : -1) * (180 + i * 19)}deg`;
+        const startDelay = effect === 'generic' ? delay : 5.2 + (i % 7) * 0.035;
+        return `<i class="blast-debris" style="--dx:${dx}px;--dy:${dy}px;--size:${size}px;--delay:${startDelay}s;--spin:${spin};--glow:${palette[i % palette.length]}"></i>`;
+      }).join('');
+      const stage = effect === 'generic' ? '' : `<div class="victory-stage stage-${effect}"><div class="stage-rays"></div><div class="stage-ring"></div><div class="stage-sweep"></div></div>`;
+      const blast = `<div class="victory-blast${effect === 'generic' ? '' : ' is-finale'}"><div class="blast-rays"></div><div class="blast-ring"></div><div class="blast-ring ring-two"></div><div class="blast-ring ring-three"></div><div class="blast-core"></div><div class="blast-flash"></div>${debris}</div>`;
+      fx.innerHTML = stage + scenes[effect] + blast + particles;
       fx.dataset.run = String(runId);
       victoryAnimationTimer = setTimeout(() => {
         if (fx.dataset.run === String(runId)) {
           fx.replaceChildren();
           delete fx.dataset.run;
         }
-      }, 5200);
+      }, effect === 'generic' ? 6200 : 10000);
     }
 
     function showModal(ic, ti, su) {
+      const modal = document.getElementById('modal');
       document.getElementById('modal-icon').textContent=ic; document.getElementById('modal-title').textContent=ti; document.getElementById('modal-sub').textContent=su;
-      document.getElementById('modal').classList.remove('hidden'); document.getElementById('modal').classList.add('flex');
-      if (ic === '🏆' && gameEndingSpecial) playVictoryAnimation(gameEndingSpecial);
-      else clearVictoryAnimation();
+      clearVictoryAnimation();
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      if (ic === '🏆' || ic === '🏳️') {
+        modal.classList.add('victory-pending');
+        playVictoryAnimation(gameEndingSpecial);
+        const runId = victoryAnimationId;
+        const specialVictory = ['gojo', 'maho', 'diavolo'].includes(gameEndingSpecial);
+        const revealDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : (specialVictory ? 8150 : 2700);
+        victoryRevealTimer = setTimeout(() => {
+          if (runId === victoryAnimationId && !modal.classList.contains('hidden')) {
+            modal.classList.remove('victory-pending');
+            modal.classList.add('victory-reveal');
+            victoryRevealTimer = null;
+          }
+        }, revealDelay);
+      }
     }
 
     function checkGameOver() {
@@ -1395,11 +1461,11 @@
 
     document.getElementById('btn-hp').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; if (gojo[s]?.active) { gojo[s].aimingPurple = !gojo[s].aimingPurple; selectedSq=null; legalTargets=[]; updateAllUI(); } };
     document.getElementById('btn-uv').onclick = activateVoid;
-    document.getElementById('btn-resign').onclick = () => { if (isTwoPlayer && !isGameOver) { isGameOver=true; showModal('🏳️',`cName(oppOf(game.turn()))Wins!`,`{cName(game.turn())} resigned.`); } };
+    document.getElementById('btn-resign').onclick = () => { if (isTwoPlayer && !isGameOver) { isGameOver=true; gameEndingSpecial=null; showModal('🏳️',`${cName(oppOf(game.turn()))} Wins!`,`${cName(game.turn())} resigned.`); } };
     document.getElementById('pvp-start-btn').onclick = resetGame;
     document.getElementById('btn-reset').onclick = resetGame;
     document.getElementById('modal-rematch').onclick = resetGame;
-    document.getElementById('modal-close').onclick = () => { document.getElementById('modal').classList.add('hidden'); document.getElementById('modal').classList.remove('flex'); };
+    document.getElementById('modal-close').onclick = () => { clearVictoryAnimation(); document.getElementById('modal').classList.add('hidden'); document.getElementById('modal').classList.remove('flex'); };
     document.getElementById('btn-flip').onclick = () => { orientation = orientation==='w'?'b':'w'; updateEvalBar(); renderBoard(); };
     document.getElementById('btn-side').onclick = () => { const old=playerColor; playerColor=oppOf(playerColor); cfg[playerColor]={...cfg[old]}; resetGame(); };
 
