@@ -73,6 +73,91 @@ const getDiavoloSvg = (c) => {
     ${pedestal(c, '#f43f5e')}`);
 };
 
+// Giorno Giovanna — Golden Experience (base) and Gold Experience Requiem (awakened)
+const getGiornoSvg = (c, req = false) => {
+  const id = 'gi' + c + (req ? 'r' : '');
+  if (!req) return svgWrap(`<defs><radialGradient id="${id}a"><stop offset="0" stop-color="#facc15" stop-opacity=".55"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset="1" stop-color="#be185d"/></linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset="1" stop-color="#eab308"/></linearGradient></defs>
+    <circle class="sp-pulse" style="${animPhase(2.4)}" cx="22.5" cy="20" r="19" fill="url(#${id}a)"/>
+    <path d="M27.5 15.5c2.6 1.5 2.4 4.2 1.6 6.4-.7 1.9-.4 3.6.8 5.1" fill="none" stroke="#a16207" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M27.5 15.5c2.6 1.5 2.4 4.2 1.6 6.4-.7 1.9-.4 3.6.8 5.1" fill="none" stroke="#fde047" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1.6 .9"/>
+    <path d="M12.5 36.6c.4-7.6 3.6-12.2 10-13 6.4.8 9.6 5.4 10 13z" fill="url(#${id}s)" stroke="#831843" stroke-width="1.15" stroke-linejoin="round"/>
+    <path d="M19.2 23.9l3.3 6.6 3.3-6.6" fill="none" stroke="#831843" stroke-width=".9" stroke-linejoin="round"/>
+    <path d="M18.3 29.3c-.9-1.1.4-2.4 1.3-1.4.9-1 2.2.3 1.3 1.4l-1.3 1.3zM24.1 29.3c-.9-1.1.4-2.4 1.3-1.4.9-1 2.2.3 1.3 1.4l-1.3 1.3z" fill="#fde7d4" stroke="#831843" stroke-width=".5"/>
+    <circle cx="22.5" cy="25.2" r="1.35" fill="#dc2626" stroke="#111" stroke-width=".45"/><path d="M22.5 23.85v2.7" stroke="#111" stroke-width=".4"/><circle cx="21.95" cy="25.55" r=".28" fill="#111"/><circle cx="23.05" cy="25.55" r=".28" fill="#111"/><circle cx="22.5" cy="23.95" r=".45" fill="#111"/>
+    <circle cx="22.5" cy="16" r="5" fill="#fde7d4" stroke="#713f12" stroke-width="1"/>
+    <path d="M17.3 16.2c-.6-5.6 2.2-8.4 5.2-8.4s5.8 2.8 5.2 8.4c-.4-2.4-1.6-4-2.8-4.6-1.6.5-3.3.5-4.9 0-1.2.6-2.3 2.2-2.7 4.6z" fill="url(#${id}h)" stroke="#a16207" stroke-width=".85" stroke-linejoin="round"/>
+    <g fill="url(#${id}h)" stroke="#a16207" stroke-width=".7"><circle cx="20.4" cy="11.9" r="1.25"/><circle cx="22.5" cy="11.3" r="1.25"/><circle cx="24.6" cy="11.9" r="1.25"/></g>
+    <g fill="none" stroke="#a16207" stroke-width=".45"><path d="M20.4 11.3a.6.6 0 1 1-.1 1.2"/><path d="M22.5 10.7a.6.6 0 1 1-.1 1.2"/><path d="M24.6 11.3a.6.6 0 1 1-.1 1.2"/></g>
+    <path d="M20.2 16.6h1.4M23.4 16.6h1.4" stroke="#365314" stroke-width=".85" stroke-linecap="round"/><path d="M21.6 19.2q.9.4 1.8 0" fill="none" stroke="#9a3412" stroke-width=".55" stroke-linecap="round"/>
+    ${pedestal(c, '#facc15')}`);
+  let rays = '';
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, ca = Math.cos(a), sa = Math.sin(a); rays += `<line x1="${(22.5 + ca * 10.4).toFixed(2)}" y1="${(13 + sa * 10.4).toFixed(2)}" x2="${(22.5 + ca * 12.9).toFixed(2)}" y2="${(13 + sa * 12.9).toFixed(2)}"/>`; }
+  const bug = (x, y) => `<circle cx="${x}" cy="${y}" r="1.15" fill="#dc2626" stroke="#111" stroke-width=".4"/><path d="M${x} ${y - 1.15}v2.3" stroke="#111" stroke-width=".35"/><circle cx="${x}" cy="${y - 1.2}" r=".4" fill="#111"/>`;
+  return svgWrap(`<defs><radialGradient id="${id}a"><stop offset="0" stop-color="#fde047" stop-opacity=".8"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset=".5" stop-color="#facc15"/><stop offset="1" stop-color="#a16207"/></linearGradient></defs>
+    <circle class="sp-pulse" style="${animPhase(2.4)}" cx="22.5" cy="17" r="21" fill="url(#${id}a)"/>
+    <g class="gi-rays" style="${animPhase(10)}" stroke="#fde047" stroke-width=".85" stroke-linecap="round" opacity=".8">${rays}</g>
+    <circle class="gojo-aura" style="${animPhase(14)}" cx="22.5" cy="13" r="9.4" fill="none" stroke="#fde047" stroke-width="1" stroke-dasharray="2.2 1.6"/>
+    <path d="M11.8 36.6c.3-6.8 2.6-10.9 6.4-12.4l4.3 2.2 4.3-2.2c3.8 1.5 6.1 5.6 6.4 12.4z" fill="url(#${id}g)" stroke="#713f12" stroke-width="1.15" stroke-linejoin="round"/>
+    <path d="M14.4 25.5c-1.9-.2-3.3.9-3.6 2.7M30.6 25.5c1.9-.2 3.3.9 3.6 2.7" fill="none" stroke="#713f12" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M22.5 26.4v10.2M18 30.4l4.5 2.4 4.5-2.4" fill="none" stroke="#a16207" stroke-width=".8"/>
+    ${bug(16.4, 28)}${bug(28.6, 28)}${bug(22.5, 34)}
+    <path d="M17.4 17.2c-.4-5.4 2-8.6 5.1-8.6s5.5 3.2 5.1 8.6l-1.4 3.6h-7.4z" fill="url(#${id}g)" stroke="#713f12" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M17.6 12.5l-2.5-1.4.8 3.1M27.4 12.5l2.5-1.4-.8 3.1" fill="none" stroke="#713f12" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M19.5 14.4h6l-.5 4.8h-5z" fill="#fef3c7" stroke="#713f12" stroke-width=".55" stroke-linejoin="round"/>
+    <path d="M20.3 16.2l1.5.4M24.7 16.2l-1.5.4" stroke="#0891b2" stroke-width=".95" stroke-linecap="round"/>
+    <path d="M22.5 7.9l1.7 2.7-1 .1v2.3h-1.4v-2.3l-1-.1z" fill="#fff7ed" stroke="#713f12" stroke-width=".5" stroke-linejoin="round"/><ellipse cx="22.5" cy="10.1" rx=".45" ry=".3" fill="#713f12"/>
+    ${pedestal(c, '#facc15')}`);
+};
+
+// Shared canvas drawings for Giorno's effects (board FX and the win animation)
+function roundRectPath(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function drawGoldFist(c, x, y, s, ang, a) {
+  if (a <= .01 || s <= .5) return;
+  c.save(); c.translate(x, y); c.rotate(ang); c.globalAlpha = Math.min(1, a); c.globalCompositeOperation = 'source-over'; c.lineCap = 'round';
+  c.strokeStyle = 'rgba(255,244,200,.75)'; c.lineWidth = Math.max(1, s * .07);
+  c.beginPath(); for (let i = -2; i <= 2; i++) { c.moveTo(-s * 1.15, i * s * .2); c.lineTo(-s * 2.2 - Math.abs(i) * s * .2, i * s * .2); } c.stroke();
+  const g = c.createLinearGradient(0, -s * .6, 0, s * .6); g.addColorStop(0, '#fff7cc'); g.addColorStop(.45, '#facc15'); g.addColorStop(1, '#a16207');
+  c.fillStyle = g; c.strokeStyle = '#713f12'; c.lineWidth = Math.max(1, s * .08);
+  roundRectPath(c, -s * 1.05, -s * .42, s * .7, s * .84, s * .18); c.fill(); c.stroke();
+  roundRectPath(c, -s * .5, -s * .62, s * .95, s * 1.24, s * .28); c.fill(); c.stroke();
+  for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(s * .42, -s * .46 + i * s * .31, s * .2, s * .15, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
+  c.beginPath(); c.ellipse(-s * .05, s * .5, s * .32, s * .14, -.2, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.restore();
+}
+function drawLadybug(c, x, y, s, ang, a) {
+  if (a <= .01 || s <= .3) return;
+  c.save(); c.translate(x, y); c.rotate(ang); c.globalAlpha = Math.min(1, a); c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#111'; c.beginPath(); c.arc(s * .78, 0, s * .42, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#dc2626'; c.strokeStyle = '#111'; c.lineWidth = Math.max(.6, s * .1); c.beginPath(); c.ellipse(0, 0, s * .85, s * .75, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(-s * .85, 0); c.lineTo(s * .85, 0); c.stroke();
+  c.fillStyle = '#111'; [[-.35, -.38], [.25, -.42], [-.35, .38], [.25, .42], [-.62, 0]].forEach(([dx, dy]) => { c.beginPath(); c.arc(dx * s, dy * s * .9, s * .15, 0, Math.PI * 2); c.fill(); });
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-s * .2, -s * .45, s * .22, s * .1, -.3, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+function drawFrog(c, x, y, s, a) {
+  if (a <= .01 || s <= .5) return;
+  c.save(); c.translate(x, y); c.globalAlpha = Math.min(1, a); c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#22c55e'; c.strokeStyle = '#14532d'; c.lineWidth = Math.max(1, s * .08);
+  [-1, 1].forEach(d => { c.beginPath(); c.ellipse(d * s * .75, s * .35, s * .35, s * .2, d * .4, 0, Math.PI * 2); c.fill(); c.stroke(); });
+  c.beginPath(); c.ellipse(0, 0, s * .8, s * .55, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  [-1, 1].forEach(d => { c.fillStyle = '#22c55e'; c.beginPath(); c.arc(d * s * .38, -s * .45, s * .24, 0, Math.PI * 2); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(d * s * .38, -s * .47, s * .14, 0, Math.PI * 2); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(d * s * .38, -s * .45, s * .07, 0, Math.PI * 2); c.fill(); });
+  c.beginPath(); c.arc(0, s * .02, s * .35, .3, Math.PI - .3); c.stroke();
+  c.fillStyle = 'rgba(250,204,21,.95)'; c.beginPath(); c.arc(0, s * .2, s * .1, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+function drawStandArrow(c, x, y, L, ang, a) { // (x, y) is the arrow's tip
+  if (a <= .01 || L <= 2) return;
+  c.save(); c.translate(x, y); c.rotate(ang); c.globalAlpha = Math.min(1, a); c.globalCompositeOperation = 'source-over'; c.lineCap = 'round';
+  c.fillStyle = '#e5e7eb'; [-1, 1].forEach(s => { c.beginPath(); c.moveTo(-L, 0); c.lineTo(-L * 1.12, s * L * .07); c.lineTo(-L * .9, s * L * .07); c.lineTo(-L * .82, 0); c.closePath(); c.fill(); });
+  c.strokeStyle = '#78350f'; c.lineWidth = L * .035 + 2; c.beginPath(); c.moveTo(-L, 0); c.lineTo(-L * .18, 0); c.stroke();
+  c.strokeStyle = '#fbbf24'; c.lineWidth = L * .018 + 1; c.stroke();
+  const h = L * .2, g = c.createLinearGradient(-h, 0, 0, 0); g.addColorStop(0, '#a16207'); g.addColorStop(1, '#fef3c7');
+  c.fillStyle = g; c.strokeStyle = '#713f12'; c.lineWidth = Math.max(1, L * .01);
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(-h * .75, -h * .42); c.lineTo(-h * .55, -h * .12); c.lineTo(-h * 1.05, -h * .2); c.lineTo(-h * .9, 0); c.lineTo(-h * 1.05, h * .2); c.lineTo(-h * .55, h * .12); c.lineTo(-h * .75, h * .42); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#78350f'; c.beginPath(); c.ellipse(-h * .62, 0, h * .16, h * .09, 0, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
 // 2. 20 IWANTCHECKMATE BOTS
 const BOTS = [
   { id:'panicfish', name:'PanicFish', tag:'-300 ELO/Chk', avatar:'😱', elo:3600, desc:'Loses 300 ELO every time you put its King in check!', intro:'"Please don\'t check me..."', stat:s=>`ELO: ${s.elo} (Checks: ${s.checks})`, choose:(g,m,s)=>pickElo(m,s.elo) },
@@ -100,8 +185,9 @@ const BOTS = [
 // 3. SPECIAL PIECES STATE (MAHORAGA, GOJO, DOPPIO/DIAVOLO KING CRIMSON)
 const TNAMES = { p:'Pawn', n:'Knight', b:'Bishop', r:'Rook', q:'Queen', k:'King' };
 let isTwoPlayer = false, autoFlip = true, playerColor = 'w', orientation = 'w';
-let cfg = { w:{maho:false,gojo:false,kc:false}, b:{maho:false,gojo:false,kc:false} };
-let maho = {w:null,b:null}, gojo = {w:null,b:null}, kc = {w:null,b:null};
+let cfg = { w:{maho:false,gojo:false,kc:false,gi:false}, b:{maho:false,gojo:false,kc:false,gi:false} };
+let maho = {w:null,b:null}, gojo = {w:null,b:null}, kc = {w:null,b:null}, giorno = {w:null,b:null};
+let giMode = null; // Giorno targeting: 'life' | 'ward' | 'muda'
 let game = new Chess(), selectedSq = null, legalTargets = [], lastMove = null;
 let currentBot = BOTS[0], botState = {}, isBotThinking = false, isGameOver = false, historyLog = [];
 let gameEndingSpecial = null, lastCheckKey = null;
@@ -113,6 +199,8 @@ const oppOf = c => c === 'w' ? 'b' : 'w';
 const cName = c => c === 'w' ? 'White' : 'Black';
 const getMoveSpecial = (mv, side) => mv.isMaho ? 'maho'
   : mv.isDiavolo ? 'diavolo'
+  : mv.isGiorno ? 'giorno'
+  : giorno[side]?.active && giorno[side].sq === mv.from ? 'giorno'
   : gojo[side]?.active && gojo[side].sq === mv.from ? 'gojo'
   : kc[side]?.active && kc[side].sq === mv.from ? 'diavolo'
   : null;
@@ -127,12 +215,14 @@ function safeLoad(ch, fen) {
 }
 
 function resetSpecials() {
-  if (!isTwoPlayer) cfg[oppOf(playerColor)] = { maho:false, gojo:false, kc:false };
-  kcActionMode = null; epitaphChosenFrom = null; pendingTimeErase = null;
+  if (!isTwoPlayer) cfg[oppOf(playerColor)] = { maho:false, gojo:false, kc:false, gi:false };
+  giMode = null; kcActionMode = null; epitaphChosenFrom = null; pendingTimeErase = null;
 
   ['w','b'].forEach(c => {
     maho[c] = { active: cfg[c].maho, sq: cfg[c].maho ? (c==='w'?'d1':'d8') : null, charges: 8, adapted: new Set() };
     gojo[c] = { active: cfg[c].gojo, sq: cfg[c].gojo ? (c==='w'?'a1':'a8') : null, purpleCd: 0, voidUsed: false, voidCenter: null, voidTurns: 0, aimingPurple: false };
+    // Giorno replaces the kingside Rook
+    giorno[c] = cfg[c].gi ? { active: true, sq: c==='w'?'h1':'h8', requiem: false, arrow: 0, lifeCd: 0, wardCd: 0, mudaCd: 0, rtzCd: 0, ward: null } : { active: false };
 
     if (cfg[c].kc) {
       // Replace f-file Bishop (f1/f8) with a Pawn (giving 8 Pawns)
@@ -170,6 +260,7 @@ function resetSpecials() {
 
 // Unlimited Void & Donut helpers
 function isFrozenByVoid(sq, side) {
+  if (giorno[side]?.active && giorno[side].requiem && giorno[side].sq === sq) return false; // Requiem can't be frozen
   const g = gojo[oppOf(side)];
   if (!g || !g.voidCenter || g.voidTurns <= 0) return false;
   const a = toRC(g.voidCenter), b = toRC(sq);
@@ -284,6 +375,8 @@ function isKingCheckedCustom(ch, kingColor) {
   if (isFrozenByVoid(kSq, kingColor)) return true;
   if (maho[opp]?.active && getMahoReach(ch, opp).has(kSq)) return true;
   if (kc[opp]?.active && kc[opp].form === 'diavolo' && getDiavoloReach(ch, opp).has(kSq)) return true;
+  const gi = giorno[opp];
+  if (gi?.active && gi.requiem && gi.sq && !isFrozenByVoid(gi.sq, opp)) { const a = toRC(gi.sq), k2 = toRC(kSq); if (Math.abs(a.r - k2.r) === 1 && Math.abs(a.c - k2.c) === 1) return true; }
   return false;
 }
 
@@ -347,7 +440,7 @@ function getLegalStdMoves(ch, side = ch.turn(), sqFilter = null) {
 
   if (isKingCheckedCustom(ch, side)) {
     moves = moves.filter(m => {
-      if ((oppMaho?.active && m.to === oppMaho.sq) || (oppKc?.active && m.to === oppKc.sq)) return true;
+      if ((oppMaho?.active && m.to === oppMaho.sq) || (oppKc?.active && m.to === oppKc.sq) || (giorno[opp]?.active && m.to === giorno[opp].sq)) return true;
       const sim = new Chess(ch.fen());
       if (!sim.move(m)) return false;
       return !isKingCheckedCustom(sim, side);
@@ -378,7 +471,7 @@ function isSideCheckmated(ch, side) {
   if (ch.turn() !== side || !hasKing(ch, 'w') || !hasKing(ch, 'b')) return false;
   if (kc[oppOf(side)]?.epitaphLock) return false; // Epitaph pass rule
   const chk = ch.in_check() || isKingCheckedCustom(ch, side);
-  return chk && !getLegalStdMoves(ch, side).length && !getMahoragaMoves(ch, side).length && !getDiavoloMoves(ch, side).length;
+  return chk && !getLegalStdMoves(ch, side).length && !getMahoragaMoves(ch, side).length && !getDiavoloMoves(ch, side).length && !getGiornoMoves(ch, side).length;
 }
 
 function applyCustomPieceMove(ch, mv, side, typeChar, labelChar) {
@@ -387,6 +480,8 @@ function applyCustomPieceMove(ch, mv, side, typeChar, labelChar) {
   if (cap) ch.remove(mv.to);
   ch.put({ type: typeChar, color: side }, mv.to);
   if (mv.isMaho) maho[side].sq = mv.to;
+  if (mv.isGiorno) giorno[side].sq = mv.to;
+  if (giorno[opp]?.active && giorno[opp].sq === mv.to) { giorno[opp].active = false; giorno[opp].sq = null; }
   if (mv.isDiavolo) {
     kc[side].sq = mv.to;
     if (cap) kc[side].donutSafeTurns = 1; // Donut passive!
@@ -417,7 +512,7 @@ function getHollowPurpleDirs(ch, side) {
       const sq = toSq(tr, tc); line.push(sq);
       const occ = b[tr][tc];
       if (occ) {
-        if (occ.type === 'k') break;
+        if (occ.type === 'k' || (occ.color === enemy && giRTZReady(enemy) && giorno[enemy].sq === sq)) break; // Kings and Requiem (Return to Zero) stop the ray
         if (occ.color === enemy) hits.push({ sq, type: occ.type });
         if (occ.color === side || hits.length >= 2) break;
       }
@@ -436,6 +531,7 @@ function fireHollowPurple(ray, side) {
     if (maho[opp]?.sq === h.sq) { maho[opp].active = false; maho[opp].sq = null; }
     if (gojo[opp]?.sq === h.sq) { gojo[opp].active = false; gojo[opp].sq = null; }
     if (kc[opp]?.sq === h.sq) { kc[opp].active = false; kc[opp].sq = null; }
+    if (giorno[opp]?.sq === h.sq) { giorno[opp].active = false; giorno[opp].sq = null; }
   });
   gojo[side].aimingPurple = false; gojo[side].purpleCd = 3;
   gameEndingSpecial = 'gojo';
@@ -462,7 +558,7 @@ function switchKcForm() {
   k.switchCd = 1;
   BoardFX.play('kcSwitch', { sq: k.sq, toDiavolo });
   game.remove(k.sq);
-  game.put({ type: toDiavolo ? 'b' : 'p', color: side }, k.sq);
+  game.put({ type: toDiavolo ? 'b' : 'p', color: side }, k.sq); safeLoad(game, game.fen());
   selectedSq = null; legalTargets = []; kcActionMode = null;
   toast(toDiavolo ? '👹 KING CRIMSON!' : '📞 TURURURURU...', `${cName(side)} switched to ${toDiavolo ? 'Diavolo' : 'Doppio'} (Free Action)!`);
   updateAllUI();
@@ -471,6 +567,7 @@ function switchKcForm() {
 function triggerEpitaph() {
   const side = game.turn(), k = kc[side];
   if (!k || !k.active || k.epitaphCd > 0 || isBotThinking || isGameOver || !isHumanTurn()) return;
+  if (giRTZReady(oppOf(side))) { toast('♾️ RETURN TO ZERO', 'Epitaph cannot foresee a fate that returns to zero.'); return; }
   if (isTwoPlayer) {
     kcActionMode = 'epitaphPiece';
     epitaphChosenFrom = null;
@@ -540,11 +637,136 @@ function passTurnClean(side, tag) {
   afterHumanAction(side);
 }
 
+// Ability messages go to the Feed panel instead of popping up over the board.
 function toast(title, msg) {
-  const layer = document.getElementById('toast-layer');
-  layer.innerHTML = '<div class="fx-toast absolute top-1/2 left-1/2 bg-gray-950/95 border-2 border-purple-400 px-4 py-2 rounded-xl shadow-2xl text-center max-w-[90%]"><div class="toast-title text-xs font-extrabold text-amber-300 uppercase"></div><div class="toast-message text-[11px] font-semibold text-white mt-0.5"></div></div>';
-  layer.querySelector('.toast-title').textContent = title;
-  layer.querySelector('.toast-message').textContent = msg;
+  const feed = document.getElementById('bot-chat');
+  if (feed) feed.textContent = `${title} ${msg}`;
+}
+
+// 4b. GIORNO GIOVANNA — GOLDEN EXPERIENCE / GOLD EXPERIENCE REQUIEM
+const GI_ARROW_MAX = 3;
+const giRTZReady = side => Boolean(giorno[side]?.active && giorno[side].requiem && giorno[side].rtzCd === 0);
+const giAdj = sq => { const { r, c } = toRC(sq), out = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) { const s = toSq(r + dr, c + dc); if (s) out.push(s); } return out; };
+
+// Requiem adds one diagonal step on top of normal Rook movement
+function getGiornoMoves(ch, side) {
+  const g = giorno[side];
+  if (!g?.active || !g.requiem || !g.sq || isFrozenByVoid(g.sq, side)) return [];
+  const { r, c } = toRC(g.sq), b = ch.board(), out = [];
+  [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr, dc]) => {
+    const to = toSq(r + dr, c + dc); if (!to) return;
+    const occ = b[r + dr][c + dc]; if (occ?.color === side) return;
+    out.push({ from: g.sq, to, piece: 'r', color: side, captured: occ?.type, isGiorno: true });
+  });
+  return out.filter(mv => {
+    if (mv.captured === 'k') return true;
+    const sim = new Chess(ch.fen()); sim.remove(mv.from); sim.remove(mv.to); sim.put({ type: 'r', color: side }, mv.to);
+    const parts = sim.fen().split(' '); parts[1] = side; const probe = new Chess();
+    return (!safeLoad(probe, parts.join(' ')) || !probe.in_check()) && !isKingCheckedCustom(sim, side);
+  });
+}
+
+// Pieces Golden Experience can bring back to life (most valuable first)
+function giLostPieces(side) {
+  const start = cfg[side].kc ? { p: 9, n: 2, b: 1 } : { p: 8, n: 2, b: 2 }, cur = { p: 0, n: 0, b: 0 };
+  game.board().forEach(row => row.forEach(p => { if (p && p.color === side && cur[p.type] !== undefined) cur[p.type]++; }));
+  if (kc[side]?.active && kc[side].form === 'diavolo') { cur.b--; cur.p++; }
+  return { n: Math.max(0, start.n - cur.n), b: Math.max(0, start.b - cur.b), p: Math.max(0, start.p - cur.p) };
+}
+function giReviveType(side) { const l = giLostPieces(side); return l.n ? 'n' : l.b ? 'b' : l.p ? 'p' : null; }
+function giLifeTargets(side) {
+  const g = giorno[side], t = giReviveType(side);
+  if (!g?.active || !t) return [];
+  return giAdj(g.sq).filter(s => !game.get(s) && !(t === 'p' && (s[1] === '1' || s[1] === '8')));
+}
+function giMudaTargets(side) {
+  const g = giorno[side];
+  if (!g?.active || !g.requiem) return [];
+  return giAdj(g.sq).filter(s => { const p = game.get(s); return p && p.color !== side && p.type !== 'k'; });
+}
+function giCanAct(side) { const g = giorno[side]; return Boolean(g?.active && !isBotThinking && !isGameOver && isHumanTurn() && !kcActionMode && !isFrozenByVoid(g.sq, side)); }
+
+// Remove a piece owned by oppOf(side), switching off any special piece standing there
+function giDestroy(sq, side) {
+  const opp = oppOf(side); game.remove(sq);
+  if (maho[opp]?.sq === sq) { maho[opp].active = false; maho[opp].sq = null; }
+  if (gojo[opp]?.sq === sq) { gojo[opp].active = false; gojo[opp].sq = null; }
+  if (kc[opp]?.sq === sq) { kc[opp].active = false; kc[opp].sq = null; }
+  if (giorno[opp]?.sq === sq) { giorno[opp].active = false; giorno[opp].sq = null; }
+  safeLoad(game, game.fen()); // resync chess.js history after editing the board directly
+}
+
+function giToggleMode(mode) {
+  const side = game.turn();
+  if (!giCanAct(side)) return;
+  giMode = giMode === mode ? null : mode; selectedSq = null; legalTargets = [];
+  if (gojo[side]) gojo[side].aimingPurple = false;
+  updateAllUI();
+}
+
+// Golden Experience: give life — revive a lost Knight, Bishop or Pawn next to Giorno (uses the turn)
+function giLifeGiver(side, sq) {
+  const g = giorno[side], t = giReviveType(side); if (!t) return;
+  game.put({ type: t, color: side }, sq);
+  g.lifeCd = 4; if (!g.requiem) g.arrow = Math.min(GI_ARROW_MAX, g.arrow + 1);
+  BoardFX.play('life', { from: g.sq, to: sq });
+  gameEndingSpecial = 'giorno';
+  passTurnClean(side, `🌱${TNAMES[t]}@${sq}`);
+  toast('🌱 GOLDEN EXPERIENCE!', `${cName(side)} gave life to a ${TNAMES[t]} on ${sq}.`);
+}
+
+// Life Reflection (free action): the next enemy that captures this piece is destroyed too
+function giSetWard(side, sq) {
+  const g = giorno[side]; g.ward = { sq, armed: false }; g.wardCd = 4;
+  BoardFX.play('ward', { sq });
+  toast('🐸 LIFE REFLECTION!', `${cName(side)} gave life to ${sq}. Whoever captures it takes the damage back.`);
+  updateAllUI();
+}
+
+// Requiem: MUDA MUDA MUDA — destroy an adjacent enemy piece (not the King; uses the turn)
+function giMuda(side, sq) {
+  const g = giorno[side], victim = game.get(sq);
+  BoardFX.play('muda', { from: g.sq, to: sq });
+  giDestroy(sq, side); g.mudaCd = 3;
+  gameEndingSpecial = 'giorno';
+  passTurnClean(side, `👊Muda×${TNAMES[victim.type]}@${sq}`);
+  toast('👊 MUDA MUDA MUDA!', `Gold Experience Requiem destroyed the ${TNAMES[victim.type]} on ${sq}.`);
+}
+
+// The Arrow pierces Golden Experience (free action, permanent)
+function giAwaken() {
+  const side = game.turn(), g = giorno[side];
+  if (!giCanAct(side) || g.requiem || g.arrow < GI_ARROW_MAX) return;
+  g.requiem = true; g.rtzCd = 0; giMode = null;
+  BoardFX.play('requiem', { sq: g.sq });
+  historyLog.push('🏹Requiem'); updateHistory();
+  toast('🏹 GOLD EXPERIENCE REQUIEM!', `${cName(side)}'s Giorno was pierced by the Arrow. Return to Zero is active.`);
+  updateAllUI();
+}
+
+// Return to Zero: an attack on Requiem never reaches the truth. The attacker is sent back and its turn is lost.
+function giReturnToZero(atkSide, mv) {
+  const def = oppOf(atkSide), g = giorno[def];
+  g.rtzCd = 3;
+  const parts = game.fen().split(' '); parts[1] = def; parts[3] = '-';
+  if (def === 'w') parts[5] = String(+parts[5] + 1);
+  safeLoad(game, parts.join(' '));
+  lastMove = { from: mv.from, to: mv.to }; selectedSq = null; legalTargets = [];
+  historyLog.push(`(${mv.from}→0)`);
+  BoardFX.play('rtz', { from: mv.from, to: mv.to });
+  toast('♾️ RETURN TO ZERO!', `${cName(atkSide)}'s attack on Giorno was returned to zero.`);
+}
+
+// Life Reflection trigger, shared by human and bot moves
+function giCheckReflect(capSide, exec, to) {
+  const owner = oppOf(capSide), g = giorno[owner];
+  if (!exec?.captured || !g?.ward?.armed || g.ward.sq !== to) return;
+  g.ward = null;
+  if (game.get(to)?.type === 'k') { toast('🐸 LIFE REFLECTION', 'The King shrugged off the reflected damage.'); return; }
+  giDestroy(to, owner);
+  BoardFX.play('reflect', { sq: to });
+  historyLog.push('🐸Reflect');
+  toast('🐸 LIFE REFLECTION!', `The damage bounced back. The attacker on ${to} was destroyed.`);
 }
 
 // 5. MINIMAX ENGINE
@@ -581,6 +803,7 @@ function getRankedMoves(ch, d=2) {
     let ev = minimax(ch, d-1, -Infinity, Infinity, !max);
     ch.undo();
     if (maho[opp]?.active && mv.to === maho[opp].sq && !getMahoThreat(ch, opp).lethal) ev += t==='b'?850:-850;
+    if (giRTZReady(opp) && mv.to === giorno[opp].sq) ev += t==='b'?850:-850; // attacking Requiem just wastes the turn
     res.push({ move:mv, score:max?ev:-ev, ev, chk, mate });
   }
   return res.sort((a,b)=>b.score-a.score);
@@ -682,7 +905,16 @@ function handleSquareClick(sq) {
   }
 
   if (!isHumanTurn()) return;
-  const g = gojo[side], m = maho[side], k = kc[side];
+  const g = gojo[side], m = maho[side], k = kc[side], gi = giorno[side];
+
+  // Giorno targeting modes
+  if (giMode) {
+    const mode = giMode; giMode = null;
+    if (mode === 'life' && giLifeTargets(side).includes(sq)) { giLifeGiver(side, sq); return; }
+    if (mode === 'ward') { const p = game.get(sq); if (p && p.color === side && p.type !== 'k') { giSetWard(side, sq); return; } }
+    if (mode === 'muda' && giMudaTargets(side).includes(sq)) { giMuda(side, sq); return; }
+    updateAllUI(); return;
+  }
 
   if (g?.aimingPurple) {
     const ray = getHollowPurpleDirs(game, side).find(r => r.line.includes(sq));
@@ -695,6 +927,7 @@ function handleSquareClick(sq) {
 
   if (m?.active && m.sq === sq) { selectedSq = sq; legalTargets = getMahoragaMoves(game, side); renderBoard(); return; }
   if (k?.active && k.sq === sq && k.form === 'diavolo') { selectedSq = sq; legalTargets = getDiavoloMoves(game, side); renderBoard(); return; }
+  if (gi?.active && gi.requiem && gi.sq === sq) { selectedSq = sq; legalTargets = [...getLegalStdMoves(game, side, sq), ...getGiornoMoves(game, side)]; renderBoard(); return; }
 
   const p = game.get(sq);
   if (p && p.color === side) { selectedSq = sq; legalTargets = getLegalStdMoves(game, side, sq); }
@@ -726,6 +959,9 @@ function executeMove(mv, side) {
     return;
   }
 
+  // Gold Experience Requiem: Return to Zero nullifies any attack on him
+  if (giRTZReady(opp) && giorno[opp].sq === mv.to) { giReturnToZero(side, mv); afterHumanAction(side); return; }
+
   // 2. Mahoraga single-strike adaptation in 2P
   if (isTwoPlayer && oppMaho?.active && oppMaho.sq === mv.to && !mv.isDiavolo) {
     const threat = getMahoThreat(game, opp), atk = mv.isMaho ? 'q' : mv.piece;
@@ -750,9 +986,22 @@ function executeMove(mv, side) {
   const endingSpecial = getMoveSpecial(mv, side);
   const exec = mv.isMaho ? applyCustomPieceMove(game, mv, side, 'q', 'M')
              : mv.isDiavolo ? applyCustomPieceMove(game, mv, side, 'b', 'KC')
+             : mv.isGiorno ? applyCustomPieceMove(game, mv, side, 'r', 'G')
              : game.move({ from: mv.from, to: mv.to, promotion: 'q' });
   if (!exec) return;
   gameEndingSpecial = endingSpecial;
+
+  // Giorno's Arrow charge: his own captures and every piece his side loses
+  const myGi = giorno[side], oppGi = giorno[opp];
+  if (exec.captured) {
+    if (myGi?.active && !myGi.requiem && (mv.isGiorno || myGi.sq === mv.from)) myGi.arrow = Math.min(GI_ARROW_MAX, myGi.arrow + 1);
+    if (oppGi?.active && !oppGi.requiem && oppGi.sq !== mv.to) oppGi.arrow = Math.min(GI_ARROW_MAX, oppGi.arrow + 1);
+  }
+  if (myGi?.active) {
+    if (myGi.sq === mv.from) myGi.sq = mv.to;
+    else if (exec.flags?.includes('k') && myGi.sq === (side==='w'?'h1':'h8')) myGi.sq = side==='w'?'f1':'f8';
+  }
+  if (myGi?.ward?.sq === mv.from) myGi.ward.sq = mv.to;
 
   // Track moving piece positions (Gojo + queenside castling, Doppio/Diavolo + promotion)
   if (myGojo?.active) {
@@ -764,7 +1013,7 @@ function executeMove(mv, side) {
     // Disguised Doppio reaching 8th rank transforms into Diavolo & permanently lowers Time Erase cooldown to 2!
     if (myKc.form === 'doppio' && (mv.to[1] === '8' || mv.to[1] === '1')) {
       myKc.form = 'diavolo'; myKc.revealed = true; myKc.eraseMaxCd = 2; BoardFX.play('ascend', { sq: mv.to });
-      game.remove(mv.to); game.put({ type: 'b', color: side }, mv.to);
+      game.remove(mv.to); game.put({ type: 'b', color: side }, mv.to); safeLoad(game, game.fen());
       toast('👑 BOSS ASCENSION!', 'Doppio promoted into Diavolo! Time Erase cooldown permanently reduced to 2 turns!');
     }
   }
@@ -772,9 +1021,10 @@ function executeMove(mv, side) {
   if (oppGojo?.active && oppGojo.sq === mv.to) { oppGojo.active = false; oppGojo.sq = null; }
   if (oppMaho?.active && oppMaho.sq === mv.to) { oppMaho.active = false; oppMaho.sq = null; }
   if (oppKc?.active && oppKc.sq === mv.to) { oppKc.active = false; oppKc.sq = null; }
+  if (oppGi?.active && oppGi.sq === mv.to) { oppGi.active = false; oppGi.sq = null; }
 
   // Record Time Erase window if `opp` has active Diavolo/Doppio and `side` just moved
-  if (oppKc?.active && (oppKc.eraseCd === 0 || oppKc.epitaphLock)) {
+  if (oppKc?.active && (oppKc.eraseCd === 0 || oppKc.epitaphLock) && !giRTZReady(side)) { // Requiem's moves can't be erased
     pendingTimeErase = { victimColor: opp, preFen, oppMove: { from: mv.from, to: mv.to } };
   } else {
     pendingTimeErase = null;
@@ -785,6 +1035,7 @@ function executeMove(mv, side) {
   if (exec.captured && mv.isDiavolo) BoardFX.play('donut', { sq: mv.to });
   if (window.SFX && !(exec.captured && (mv.isMaho || mv.isDiavolo))) SFX.play(exec.captured ? 'capture' : 'move');
   historyLog.push(exec.san);
+  giCheckReflect(side, exec, mv.to);
 
   if (!hasKing(game, opp) || exec.captured === 'k') {
     isGameOver = true; updateHistory(); updateAllUI();
@@ -823,6 +1074,13 @@ function afterHumanAction(side) {
   }
   if (kc[opp]?.active && kc[opp].donutSafeTurns > 0) kc[opp].donutSafeTurns--;
 
+  // Giorno cooldowns; Life Reflection arms after the owner's turn and fades after the enemy's
+  const gs = giorno[side], go = giorno[opp];
+  if (gs?.active) { ['lifeCd','wardCd','mudaCd','rtzCd'].forEach(key => { if (gs[key] > 0) gs[key]--; }); if (gs.ward && !gs.ward.armed) gs.ward.armed = true; }
+  if (go?.ward?.armed) go.ward = null;
+  ['w','b'].forEach(c => { const w = giorno[c]?.ward; if (w && game.get(w.sq)?.color !== c) giorno[c].ward = null; });
+  giMode = null;
+
   // Check Epitaph forced pass if opponent's locked move became illegal
   if (kc[side]?.epitaphLock && getLegalStdMoves(game, opp).length === 0) {
     toast('👁️ EPITAPH PARADOX!', `${cName(opp)}'s fated move became illegal — turn skipped!`);
@@ -839,7 +1097,7 @@ function afterHumanAction(side) {
 }
 
 function triggerBotTurn() {
-  const botColor = oppOf(playerColor), pMaho = maho[playerColor], pGojo = gojo[playerColor], pKc = kc[playerColor];
+  const botColor = oppOf(playerColor), pMaho = maho[playerColor], pGojo = gojo[playerColor], pKc = kc[playerColor], pGi = giorno[playerColor];
   const preFen = game.fen();
   isBotThinking = true;
   document.getElementById('thinking').classList.remove('hidden');
@@ -853,8 +1111,11 @@ function triggerBotTurn() {
       const mv = currentBot.choose(game, ranked, botState).move;
       if (pKc?.epitaphLock) pKc.epitaphLock = null;
 
+      // Return to Zero against the bot
+      if (giRTZReady(playerColor) && pGi.sq === mv.to) {
+        giReturnToZero(botColor, mv);
       // Disguised Doppio ambush against Bot!
-      if (pKc?.active && pKc.sq === mv.to && pKc.form === 'doppio' && !pKc.revealed) {
+      } else if (pKc?.active && pKc.sq === mv.to && pKc.form === 'doppio' && !pKc.revealed) {
         pKc.form = 'diavolo'; pKc.revealed = true;
         game.remove(pKc.sq); game.put({ type: 'b', color: playerColor }, pKc.sq);
         const parts = game.fen().split(' '); parts[1] = playerColor; parts[3] = '-';
@@ -871,9 +1132,12 @@ function triggerBotTurn() {
         gameEndingSpecial = getMoveSpecial(mv, botColor);
         if (pGojo?.active && pGojo.sq === mv.to) { pGojo.active = false; pGojo.sq = null; }
         if (pKc?.active && pKc.sq === mv.to) { pKc.active = false; pKc.sq = null; }
+        if (pGi?.active && pGi.sq === mv.to) { pGi.active = false; pGi.sq = null; }
         const exec = game.move(mv);
+        if (exec?.captured && pGi?.active && !pGi.requiem) pGi.arrow = Math.min(GI_ARROW_MAX, pGi.arrow + 1);
         if (window.SFX && exec) SFX.play(exec.captured ? 'capture' : 'move');
         lastMove = exec; historyLog.push(exec.san);
+        giCheckReflect(botColor, exec, mv.to);
         if (pKc?.active && (pKc.eraseCd === 0 || pKc.epitaphLock)) {
           pendingTimeErase = { victimColor: playerColor, preFen, oppMove: { from: mv.from, to: mv.to } };
         } else pendingTimeErase = null;
@@ -881,6 +1145,7 @@ function triggerBotTurn() {
     }
     if (pGojo?.voidTurns > 0) { pGojo.voidTurns--; if (!pGojo.voidTurns) pGojo.voidCenter = null; }
     if (pKc?.donutSafeTurns > 0) pKc.donutSafeTurns--;
+    if (pGi?.ward?.armed) pGi.ward = null;
 
     isBotThinking = false;
     document.getElementById('thinking').classList.add('hidden');
@@ -903,7 +1168,8 @@ function updatePanels() {
   document.getElementById('btn-maho').textContent = `☸️ ${isTwoPlayer?cName(side)+' ':''}Mahoraga: ${cfg[side].maho?'ON':'OFF'}`;
   document.getElementById('btn-gojo').textContent = `🤞 ${isTwoPlayer?cName(side)+' ':''}Gojo: ${cfg[side].gojo?'ON':'OFF'}`;
   document.getElementById('btn-kc').textContent = `🎭 ${isTwoPlayer?cName(side)+' ':''}Doppio: ${cfg[side].kc?'ON':'OFF'}`;
-  ['maho','gojo','kc'].forEach(k => document.getElementById(`btn-${k}`).classList.toggle('is-on', cfg[side][k]));
+  document.getElementById('btn-gi').textContent = `🐞 ${isTwoPlayer?cName(side)+' ':''}Giorno: ${cfg[side].gi?'ON':'OFF'}`;
+  ['maho','gojo','kc','gi'].forEach(k => document.getElementById(`btn-${k}`).classList.toggle('is-on', cfg[side][k]));
   document.getElementById('btn-autoflip').classList.toggle('is-on', autoFlip);
 
   if (isTwoPlayer) {
@@ -911,7 +1177,8 @@ function updatePanels() {
       document.getElementById(`pvp-${c}-maho`).textContent = `☸️ ${cfg[c].maho?'ON':'OFF'}`;
       document.getElementById(`pvp-${c}-gojo`).textContent = `🤞 ${cfg[c].gojo?'ON':'OFF'}`;
       document.getElementById(`pvp-${c}-kc`).textContent = `🎭 ${cfg[c].kc?'ON':'OFF'}`;
-      ['maho','gojo','kc'].forEach(k => document.getElementById(`pvp-${c}-${k}`).classList.toggle('is-on', cfg[c][k]));
+      document.getElementById(`pvp-${c}-gi`).textContent = `🐞 ${cfg[c].gi?'ON':'OFF'}`;
+      ['maho','gojo','kc','gi'].forEach(k => document.getElementById(`pvp-${c}-${k}`).classList.toggle('is-on', cfg[c][k]));
     });
   }
 
@@ -944,6 +1211,34 @@ function updatePanels() {
     else banner.classList.add('hidden');
   }
 
+  // Giorno Panel
+  const gi = giorno[side], showGi = Boolean(gi?.active || cfg[side].gi);
+  document.getElementById('gi-panel').classList.toggle('hidden', !showGi);
+  if (showGi) {
+    const req = gi.requiem, can = giCanAct(side), rev = giReviveType(side);
+    document.getElementById('gi-title').textContent = `🐞 ${isTwoPlayer ? cName(side) + ': ' : ''}${req ? 'Gold Experience Requiem' : 'Giorno Giovanna'}`;
+    document.getElementById('gi-badge').textContent = !gi.active ? 'Defeated' : `${req ? 'GER' : 'GE'} @ ${gi.sq}`;
+    document.getElementById('gi-desc').textContent = req
+      ? 'Rook + 1 diagonal step. Return to Zero: attacks on him are sent back and the turn is lost. Immune to Void, Hollow Purple, Epitaph and Time Erase while ready.'
+      : 'Replaces the kingside Rook and moves like one. Fill the Arrow (his captures, your losses, Life Giver) to awaken Requiem.';
+    const life = document.getElementById('btn-gi-life'), ward = document.getElementById('btn-gi-ward'), arrow = document.getElementById('btn-gi-arrow'), muda = document.getElementById('btn-gi-muda');
+    life.textContent = `🌱 Life Giver${rev ? ' · ' + TNAMES[rev] : ''}`;
+    life.disabled = !can || gi.lifeCd > 0 || !giLifeTargets(side).length;
+    ward.disabled = !can || gi.wardCd > 0;
+    arrow.textContent = req ? '✨ Requiem' : `🏹 Arrow ${gi.arrow}/${GI_ARROW_MAX}`;
+    arrow.disabled = !can || req || gi.arrow < GI_ARROW_MAX;
+    muda.disabled = !can || !req || gi.mudaCd > 0 || !giMudaTargets(side).length;
+    [[life,'life'],[ward,'ward'],[muda,'muda']].forEach(([b, m]) => b.classList.toggle('gi-armed', giMode === m));
+    document.getElementById('gi-cd1').textContent = `Life: ${gi.lifeCd} | Reflect: ${gi.wardCd}`;
+    document.getElementById('gi-cd2').textContent = req ? `Zero: ${gi.rtzCd ? gi.rtzCd + 't' : 'Ready'} | Muda: ${gi.mudaCd}` : `Arrow: ${gi.arrow}/${GI_ARROW_MAX}`;
+    const banner = document.getElementById('gi-banner');
+    const msg = giMode === 'life' ? `Click a glowing square next to Giorno to revive a ${TNAMES[rev] || 'piece'}.`
+      : giMode === 'ward' ? 'Click one of your pieces (not the King). Whoever captures it next turn is destroyed too.'
+      : giMode === 'muda' ? 'Click an enemy piece next to Giorno to destroy it.'
+      : gi.ward ? `🐸 Life Reflection on ${gi.ward.sq} (${gi.ward.armed ? 'live' : 'arms after your move'})` : '';
+    banner.textContent = msg; banner.classList.toggle('hidden', !msg);
+  }
+
   // Gojo Panel
   const g = gojo[side], showGojo = Boolean(g?.active || cfg[side].gojo);
   document.getElementById('gojo-panel').classList.toggle('hidden', !showGojo);
@@ -972,7 +1267,7 @@ function updateHUD() {
     const top = orientation==='w'?'b':'w';
     document.getElementById('bot-avatar').textContent = top==='w'?'⬜':'⬛';
     document.getElementById('bot-name').textContent = top==='w'?'Player 1 (White)':'Player 2 (Black)';
-    document.getElementById('bot-elo').textContent = [cfg[top].maho?'☸️':'',cfg[top].gojo?'🤞':'',cfg[top].kc?'🎭':''].filter(Boolean).join(' ')||'Standard';
+    document.getElementById('bot-elo').textContent = [cfg[top].maho?'☸️':'',cfg[top].gojo?'🤞':'',cfg[top].kc?'🎭':'',cfg[top].gi?'🐞':''].filter(Boolean).join(' ')||'Standard';
     document.getElementById('bot-status').textContent = isGameOver ? 'Game Over' : (game.turn()===top?'● Active Turn':'Waiting');
     document.getElementById('bottom-badge').textContent = orientation==='w'?'P1':'P2';
     document.getElementById('bottom-name').textContent = orientation==='w'?'Player 1':'Player 2';
@@ -981,7 +1276,7 @@ function updateHUD() {
     btnResign.textContent = `🏳️ Resign (${cName(game.turn())})`;
     document.getElementById('rule-header').textContent = '2-Player Pass & Play';
     document.getElementById('rule-title').textContent = `${cName(game.turn())}'s Turn`;
-    document.getElementById('rule-desc').textContent = 'Auto-flips board each turn. Both players can equip Mahoraga, Gojo, or Doppio/Diavolo!';
+    document.getElementById('rule-desc').textContent = 'Auto-flips board each turn. Both players can equip Mahoraga, Gojo, Doppio/Diavolo or Giorno!';
     document.getElementById('rule-stat').textContent = `Auto-Flip: ${autoFlip?'ON':'OFF'}`;
   } else {
     btnSide.classList.remove('hidden'); btnResign.classList.add('hidden');
@@ -1015,6 +1310,7 @@ function renderBoard() {
 
   if (checkSq && window.SFX && game.fen() !== lastCheckKey) { lastCheckKey = game.fen(); SFX.play('check'); }
   const activeSide = isTwoPlayer ? game.turn() : playerColor;
+  const giLife = new Set(giMode==='life' ? giLifeTargets(activeSide) : []), giMuda = new Set(giMode==='muda' ? giMudaTargets(activeSide) : []);
   const epiLock = ['w','b'].map(col => kc[col]?.active && kc[col].epitaphLock).find(Boolean);
   const purpleSet = new Set();
   if (gojo[activeSide]?.aimingPurple) getHollowPurpleDirs(game, activeSide).forEach(r => r.line.forEach(s => purpleSet.add(s)));
@@ -1025,6 +1321,8 @@ function renderBoard() {
     const gOwner = ['w','b'].find(col => gojo[col]?.active && gojo[col].sq===sq);
     const dOwner = ['w','b'].find(col => kc[col]?.active && kc[col].sq===sq && kc[col].form==='diavolo');
     const doppOwner = ['w','b'].find(col => kc[col]?.active && kc[col].sq===sq && kc[col].form==='doppio');
+    const giOwner = ['w','b'].find(col => giorno[col]?.active && giorno[col].sq===sq);
+    const wardOwner = ['w','b'].find(col => giorno[col]?.ward?.sq===sq);
 
     const div = document.createElement('div');
     div.className = `square relative flex items-center justify-center cursor-pointer ${light?'sq-l':'sq-d'}`;
@@ -1038,6 +1336,10 @@ function renderBoard() {
     if (mOwner) div.classList.add(getMahoThreat(game, mOwner).lethal ? 'sq-maho-danger' : 'sq-maho');
     if (gOwner) div.classList.add('sq-gojo');
     if (dOwner) div.classList.add('sq-diavolo');
+    if (giOwner) div.classList.add(giorno[giOwner].requiem ? 'sq-ger' : 'sq-giorno');
+    if (giLife.has(sq)) div.classList.add('sq-life');
+    if (giMuda.has(sq)) div.classList.add('sq-target');
+    if (giMode==='ward' && p?.color===activeSide && p.type!=='k') div.classList.add('sq-swap');
     if (epiLock && (sq === epiLock.from || sq === epiLock.to)) div.classList.add('sq-epitaph', sq === epiLock.to ? 'epi-to' : 'epi-from');
 
     if (vc===0) div.insertAdjacentHTML('beforeend', `<span class="absolute top-0.5 left-1 text-[10px] font-bold pointer-events-none ${light ? 'text-purple-900/70' : 'text-purple-100/80'}">${ranks[r]}</span>`);
@@ -1045,6 +1347,7 @@ function renderBoard() {
 
     if (mOwner) { div.insertAdjacentHTML('beforeend', getMahoSvg(mOwner, 8 - maho[mOwner].charges)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-amber-500 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">${maho[mOwner].charges}☸</span>`); }
     else if (gOwner) { div.insertAdjacentHTML('beforeend', getGojoSvg(gOwner)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-sky-400 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">∞</span>`); }
+    else if (giOwner) { div.insertAdjacentHTML('beforeend', getGiornoSvg(giOwner, giorno[giOwner].requiem)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-yellow-400 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">${giorno[giOwner].requiem?'GER':'GE'}</span>`); }
     else if (dOwner) { div.insertAdjacentHTML('beforeend', getDiavoloSvg(dOwner)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-rose-500 text-white font-mono font-extrabold text-[9px] px-1 rounded">KC</span>`); }
     else if (p) {
       div.insertAdjacentHTML('beforeend', getPieceSvg(p.color, p.type));
@@ -1054,6 +1357,7 @@ function renderBoard() {
       }
     }
 
+    if (wardOwner && (!isTwoPlayer || game.turn()===wardOwner)) div.insertAdjacentHTML('beforeend', `<span class="piece-badge absolute bottom-0.5 left-0.5 text-[11px] leading-none" title="Life Reflection">🐸</span>`);
     const t = legalTargets.find(x => x.to===sq);
     if (t) div.insertAdjacentHTML('beforeend', `<div class="${t.captured?'cap-ring':'dot'} absolute"></div>`);
     div.onclick = () => handleSquareClick(sq);
@@ -1616,6 +1920,91 @@ const Victory = (() => {
     };
   }
 
+  // =================================================================
+  // GIORNO GIOVANNA — Golden Experience gives life, the Arrow pierces,
+  // Requiem awakens, MUDA MUDA MUDA, then everything Returns to Zero
+  // =================================================================
+  function makeGiorno() {
+    const B = 5.8, rnd = rngFor(5050);
+    const vines = mk(10, i => { let a = i * TAU / 10 + (rnd() - .5) * .3, x = 0, y = 0; const pts = [[0, 0]]; for (let j = 0; j < 14; j++) { a += (rnd() - .5) * .5 + .08 * (i % 2 ? 1 : -1); x += Math.cos(a) * .055; y += Math.sin(a) * .055; pts.push([x, y]); } return { pts, flowers: [4 + Math.floor(rnd() * 4), 9 + Math.floor(rnd() * 4)], hue: i % 2 }; });
+    const bugs = mk(26, () => ({ r: .12 + rnd() * .35, sp: (rnd() < .5 ? -1 : 1) * (.6 + rnd() * .9), ph: rnd() * TAU, s: .016 + rnd() * .012 }));
+    const fists = mk(70, i => ({ t: 3.3 + 1.55 * Math.pow(i / 70, .8), x: (rnd() - .5) * .75, y: (rnd() - .5) * .6, s: .05 + rnd() * .05, ang: (rnd() - .5) * .8 + (rnd() < .5 ? 0 : Math.PI) }));
+    const sparks = mk(140, () => ({ a: rnd() * TAU, sp: .35 + rnd() * 1.5, sz: 1 + rnd() * 3, c: Math.floor(rnd() * 3) }));
+    const petals = mk(70, () => ({ a: rnd() * TAU, sp: .3 + rnd() * 1.2, spin: (rnd() - .5) * 8, s: .012 + rnd() * .014, c: rnd() < .5, g: .5 + rnd() }));
+    const burstBugs = mk(30, () => ({ a: rnd() * TAU, sp: .4 + rnd() * 1.1, spin: (rnd() - .5) * 5, s: .018 + rnd() * .014 }));
+    const embers = mk(60, () => ({ x: rnd(), y: rnd(), sp: .03 + rnd() * .07, ph: rnd() * TAU, s: 1 + rnd() * 2.2 }));
+    ['250,204,21', '254,240,138', '255,255,255', '134,239,172', '251,207,232'].forEach(k => sprite(k, 1));
+    return {
+      kind: 'giorno', B, T: B + 3.3, boomShake: 32, tag: '🐞 Return to Zero',
+      rumble: t => t < 3.3 ? 0 : t < 4.9 ? 2.5 + 2 * sstep(3.3, 4.9, t) : 1 + 5 * sstep(5.3, B - .05, t),
+      thumps: [[1.75, 10], [2.0, 6], [4.9, 6]],
+      draw(c, S) {
+        const { t, tb, u, cx, cy, W, H } = S;
+        c.globalCompositeOperation = 'source-over';
+        vignette(c, S, .6 * sstep(0, 1, t) * (1 - sstep(B, B + 1.8, t)), '20,12,0');
+        c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        if (tb < 0) {
+          // 1. Golden Experience: life spreads from the centre
+          const lifeA = sstep(0, .3, t) * (1 - sstep(2.9, 3.3, t));
+          glow(c, cx, cy, u * (.25 + .25 * sstep(0, 1, t)), '250,204,21', .55 * lifeA, .4);
+          if (lifeA > .01) vines.forEach(v => {
+            const n = Math.max(1, Math.floor(eOut(lin(.1, 1.3, t)) * (v.pts.length - 1)));
+            c.beginPath(); c.moveTo(cx, cy); for (let j = 1; j <= n; j++) c.lineTo(cx + v.pts[j][0] * u, cy + v.pts[j][1] * u);
+            c.globalAlpha = .45 * lifeA; c.strokeStyle = 'rgb(34,197,94)'; c.lineWidth = 6; c.stroke(); c.globalAlpha = .9 * lifeA; c.strokeStyle = 'rgb(187,247,208)'; c.lineWidth = 1.8; c.stroke(); c.globalAlpha = 1;
+            v.flowers.forEach(fi => { if (fi > n) return; const [fx, fy] = v.pts[fi]; glow(c, cx + fx * u, cy + fy * u, u * .035 * eBack(lin(.1 + fi * .08, .35 + fi * .08, t)), v.hue ? '251,207,232' : '254,240,138', lifeA, 1); });
+          });
+          // ladybugs circle; during Return to Zero they spin backwards
+          const bugA = sstep(.2, .6, t) * (1 - sstep(4.85, 5.1, t));
+          if (bugA > .01) bugs.forEach(b => { const rr = u * b.r * (1 - .55 * sstep(4.9, B, t)), clock = t < 4.9 ? t : 4.9 - (t - 4.9) * 4, an = b.ph + b.sp * clock; drawLadybug(c, cx + Math.cos(an) * rr, cy + Math.sin(an) * rr * .8, u * b.s, an + Math.PI / 2 * Math.sign(b.sp), bugA); });
+          // 2. The Arrow
+          if (t > 1.1 && t < 2.1) { const k = eIn(lin(1.2, 1.75, t)), sx = -u * .3, sy = cy - u * .12; drawStandArrow(c, lerp(sx, cx, k), lerp(sy, cy, k), u * .3, Math.atan2(cy - sy, cx - sx), sstep(1.1, 1.25, t) * (1 - sstep(1.9, 2.1, t))); }
+          if (t > 1.75) { const k = lin(1.75, 2.6, t); ring(c, cx, cy, u * (.05 + 1.1 * eOut(k)), 5 * (1 - k) + 1, '254,240,138', 1 - k); S.flash(.55 * (1 - lin(1.75, 1.95, t)), '255,247,200'); }
+          // 3. Gold Experience Requiem: halo crown and radiant rays
+          const rq = sstep(1.95, 2.4, t) * (1 - sstep(4.85, 5.2, t));
+          if (rq > .01) {
+            fan(c, cx, cy, u * .1, Math.hypot(W, H), 30, t * .25, .02, '250,204,21', .12 * rq);
+            const hr = u * .19 * eBack(lin(1.95, 2.45, t));
+            c.save(); c.translate(cx, cy - u * .02); c.rotate(t * .6); c.setLineDash([u * .02, u * .012]); ring(c, 0, 0, hr, 3, '254,240,138', rq); c.setLineDash([]); ring(c, 0, 0, hr * 1.12, 1.2, '250,204,21', .7 * rq); c.restore();
+            glow(c, cx, cy, u * .22, '250,204,21', .6 * rq, .8);
+            drawStandArrow(c, cx, cy - u * .02 - hr * 1.05, u * .14, -Math.PI / 2, rq);
+          }
+          // 4. MUDA MUDA MUDA
+          if (t > 3.25 && t < 5.0) {
+            fists.forEach(f => { const dt = t - f.t; if (dt < 0 || dt > .2) return; const k = dt / .2, x = cx + f.x * u + Math.cos(f.ang) * u * .05 * k, y = cy + f.y * u + Math.sin(f.ang) * u * .05 * k; drawGoldFist(c, x, y, u * f.s, f.ang, 1 - k * k); glow(c, x + Math.cos(f.ang) * u * f.s * 1.2, y + Math.sin(f.ang) * u * f.s * 1.2, u * f.s * 1.2, '255,255,255', (1 - k) * .7, 1); });
+            wash(c, S, '250,204,21', .06 * win(t, 3.3, 4.9));
+          }
+          // 5. Return to Zero: everything rewinds into one point
+          if (t > 4.85) {
+            const k = lin(4.9, B, t), zA = sstep(4.85, 5.05, t);
+            for (let i = 0; i < 5; i++) { const p = 1 - ((t * 1.4 + i / 5) % 1); c.save(); c.translate(cx, cy); c.rotate(-t * 5 - i); c.setLineDash([u * .03, u * .02]); ring(c, 0, 0, u * (.05 + .9 * p) * (1 - .6 * k), 2, i % 2 ? '255,255,255' : '250,204,21', p * zA); c.setLineDash([]); c.restore(); }
+            for (let i = 0; i < 60; i++) { const an = i * TAU / 60 - t * 4, R1 = u * .36 * (1 - .7 * eIn(k)); seg(c, cx + Math.cos(an) * R1 * .92, cy + Math.sin(an) * R1 * .92, cx + Math.cos(an) * R1, cy + Math.sin(an) * R1, i % 5 ? 1 : 2.5, '254,240,138', .7 * zA); }
+            glow(c, cx, cy, u * (.05 + .1 * eIn(k)), '255,255,255', zA, 1);
+            S.flash(.22 * Math.pow(lin(B - .12, B, t), 2), '255,247,200');
+          }
+        } else {
+          // FINAL EXPLOSION — golden life bursts outward
+          glow(c, cx, cy, u * (.2 + 1.9 * eOut(tb / .55)), '250,204,21', 1 - lin(.1, 1.1, tb), 1);
+          glow(c, cx, cy, u * (.1 + .9 * eOut(tb / .4)), '255,255,255', 1 - lin(0, .5, tb), 1);
+          [['255,255,255', 0], ['250,204,21', .1], ['134,239,172', .22]].forEach(([col, d]) => { const k = lin(d, d + 1.5, tb); ring(c, cx, cy, u * (.04 + 1.9 * eOut(k)), u * .03 * (1 - k) + 1.5, col, Math.pow(1 - k, 1.3)); });
+          fan(c, cx, cy, u * .08, Math.hypot(W, H), 28, tb * .4, .028 * (1 - sstep(0, 1.6, tb)) + .004, '254,240,138', .22 * (1 - lin(0, 1.8, tb)));
+          sparkBurst(c, S, sparks, tb, 2.0, u * 1.35, ['254,240,138', '250,204,21', '255,255,255'], .12);
+          c.globalCompositeOperation = 'source-over';
+          petals.forEach(p => { const k = tb / 2.6; if (k >= 1) return; const d = u * p.sp * eOut(k); c.save(); c.translate(cx + Math.cos(p.a) * d, cy + Math.sin(p.a) * d + u * .15 * p.g * tb * tb); c.rotate(p.spin * tb); c.globalAlpha = 1 - k; c.fillStyle = p.c ? 'rgb(251,207,232)' : 'rgb(254,240,138)'; c.beginPath(); c.ellipse(0, 0, u * p.s, u * p.s * .5, 0, 0, TAU); c.fill(); c.restore(); });
+          burstBugs.forEach(b => { const k = tb / 2.4; if (k >= 1) return; const d = u * b.sp * eOut(k), an = b.a + b.spin * k * .3; drawLadybug(c, cx + Math.cos(an) * d, cy + Math.sin(an) * d, u * b.s, an, 1 - k); });
+          c.globalAlpha = 1; c.globalCompositeOperation = 'lighter';
+          wash(c, S, '161,98,7', .26 * (1 - lin(0, 2.4, tb)));
+          floaters(c, S, embers, t, tb, '254,240,138', 3, .9);
+          S.flash(.95 * Math.pow(1 - lin(0, .24, tb), 1.4), '255,250,225');
+        }
+        if (t < 1.15) S.cap('Golden Experience', win(t, .1, 1.15), 'cap-gold');
+        else if (t < 2.0) S.cap('The Arrow', win(t, 1.2, 2.0, .12, .15), 'cap-gold');
+        else if (t < 3.3) S.cap('Gold Experience Requiem', win(t, 2.05, 3.3), 'cap-gold');
+        else if (t < 4.9) S.cap('Muda Muda Muda', win(t, 3.35, 4.88, .12, .15), 'cap-gold');
+        else if (tb < 0) S.cap('Return to Zero', win(t, 4.95, B - .02, .15, .15), 'cap-gold');
+      }
+    };
+  }
+
   // plain checkmate / resignation: the losing King cracks under check and shatters
   function makeGeneric(o = {}) {
     const B = 1.7, rnd = rngFor(o.winner === 'b' ? 49 : 42);
@@ -1784,7 +2173,7 @@ const Victory = (() => {
   function play(kind, opts) {
     clear();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fx = ({ gojo: makeGojo, maho: makeMaho, diavolo: makeDiavolo }[kind] || makeGeneric)(opts);
+    const fx = ({ gojo: makeGojo, maho: makeMaho, diavolo: makeDiavolo, giorno: makeGiorno }[kind] || makeGeneric)(opts);
     const cv = el('victory-canvas'), m = el('modal');
     const r = run = { id: ++uid, fx, cv, ctx: cv.getContext('2d'), t0: null, offset: 0, boomed: false, done: false, reduced, raf: 0,
       app: el('app-root'), card: m.querySelector('.modal-card'), flashEl: el('victory-flash'), capEl: el('victory-caption'), hintEl: el('victory-hint'),
@@ -1811,7 +2200,7 @@ const Victory = (() => {
     const r = run; run = null;
     if (r) { cancelAnimationFrame(r.raf); clearTimeout(r.failsafe); if (!r.done) finish(r); if (window.SFX) SFX.cut(r); }
     const m = el('modal'); if (!m) return;
-    m.classList.remove('victory-pending', 'victory-reveal', 'fx-gojo', 'fx-maho', 'fx-diavolo', 'fx-generic');
+    m.classList.remove('victory-pending', 'victory-reveal', 'fx-gojo', 'fx-maho', 'fx-diavolo', 'fx-giorno', 'fx-generic');
     const app = el('app-root'); app.style.translate = ''; app.style.rotate = ''; app.classList.remove('fx-timestop', 'fx-timeskip');
     const card = m.querySelector('.modal-card'); card.style.translate = ''; card.style.rotate = '';
     el('victory-canvas').style.display = 'none'; el('victory-flash').style.opacity = 0; el('victory-caption').style.opacity = 0; el('victory-hint').style.opacity = 0;
@@ -1861,11 +2250,7 @@ const BoardFX = (() => {
   const line = (x0, y0, x1, y1, w, rgb, a) => { if (a > .004) { ctx.globalAlpha = Math.min(1, a); ctx.lineWidth = Math.max(.4, w); ctx.strokeStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.globalAlpha = 1; } };
   const wash = (rgb, a) => { if (a > .004) { ctx.globalAlpha = a; ctx.fillStyle = `rgb(${rgb})`; ctx.fillRect(0, 0, W, W); ctx.globalAlpha = 1; } };
   const arcs = (x, y, r, w, rgb, a) => { if (a > .004) { ctx.globalAlpha = Math.min(1, a); ctx.lineWidth = w; ctx.strokeStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.arc(x, y, r, -.75, .75); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, r, Math.PI - .75, Math.PI + .75); ctx.stroke(); ctx.globalAlpha = 1; } };
-  const text = (s, x, y, size, color, a) => {
-    if (a <= .01) return; ctx.save(); norm(); ctx.globalAlpha = Math.min(1, a); ctx.font = `800 ${Math.max(9, size) | 0}px Inter,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const w = ctx.measureText(s).width; x = clamp(x, w / 2 + 4, W - w / 2 - 4); y = clamp(y, size, W - size);
-    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(s, x, y); ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 12; ctx.fillText(s, x, y); ctx.restore();
-  };
+  const text = () => {}; // on-board text labels removed
   const makeSparks = (n, seed) => { const R = rng(seed); return Array.from({ length: n }, () => ({ a: R() * TAU, sp: .35 + R() * .9, sz: 1 + R() * 2.2, c: Math.floor(R() * 3) })); };
   const sparks = (x, y, list, t, life, reach, cols) => { if (t < 0 || t > life) return; const k = t / life; for (const p of list) { const d = reach * p.sp * eOut(k), d0 = reach * p.sp * eOut(Math.max(0, k - .07)); line(x + Math.cos(p.a) * d0, y + Math.sin(p.a) * d0, x + Math.cos(p.a) * d, y + Math.sin(p.a) * d, p.sz * (1 - k * .5), cols[p.c % cols.length], Math.pow(1 - k, 1.2)); } };
   const SQ = s => { const { r, c } = toRC(s), cell = W / 8, vr = orientation === 'w' ? r : 7 - r, vc = orientation === 'w' ? c : 7 - c; return [(vc + .5) * cell, (vr + .5) * cell]; };
@@ -2059,6 +2444,95 @@ const BoardFX = (() => {
         text('AMBUSH!', x, y + C * .8, C * .2, '#fecdd3', lin(.05, .15, t) * a);
       } };
     },
+    // Giorno: Golden Experience gives life — a vine grows to the square and blooms
+    life({ from, to }) {
+      const sp = makeSparks(26, seedN++), R = rng(seedN++), leaves = Array.from({ length: 7 }, (_, i) => ({ k: (i + 1) / 8, s: R() < .5 ? -1 : 1, rot: R() * 6 }));
+      return { dur: 1.6, draw(t) {
+        const C = W / 8, [ax, ay] = SQ(from), [bx, by] = SQ(to), mx = (ax + bx) / 2 + (by - ay) * .35, my = (ay + by) / 2 - (bx - ax) * .35;
+        const k = eOut(lin(0, .45, t)), a = 1 - lin(1.15, 1.6, t), P = q => { const m = 1 - q; return [m * m * ax + 2 * m * q * mx + q * q * bx, m * m * ay + 2 * m * q * my + q * q * by]; };
+        norm(); ctx.lineCap = 'round'; ctx.globalAlpha = a; ctx.beginPath(); for (let i = 0; i <= 24; i++) { const [x, y] = P(k * i / 24); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.strokeStyle = 'rgb(22,101,52)'; ctx.lineWidth = C * .09; ctx.stroke(); ctx.strokeStyle = 'rgb(74,222,128)'; ctx.lineWidth = C * .035; ctx.stroke(); ctx.globalAlpha = 1;
+        leaves.forEach(l => { if (l.k > k) return; const [x, y] = P(l.k), s = C * .16 * eBack(lin(l.k * .45, l.k * .45 + .2, t)); ctx.save(); ctx.translate(x, y); ctx.rotate(l.rot); ctx.globalAlpha = a; ctx.fillStyle = 'rgb(34,197,94)'; ctx.beginPath(); ctx.ellipse(s * .6 * l.s, 0, s * .7, s * .32, 0, 0, TAU); ctx.fill(); ctx.restore(); });
+        add(); glow(ax, ay, C * .8, '250,204,21', .6 * (1 - lin(0, .5, t)));
+        const bl = eBack(lin(.4, .75, t));
+        if (bl > 0) {
+          glow(bx, by, C * 1.3, '250,204,21', .7 * a); glow(bx, by, C * .8, '134,239,172', .5 * a);
+          norm(); ctx.save(); ctx.translate(bx, by); ctx.rotate(t * .8); ctx.globalAlpha = a;
+          for (let i = 0; i < 6; i++) { ctx.rotate(TAU / 6); ctx.fillStyle = i % 2 ? 'rgb(251,207,232)' : 'rgb(254,240,138)'; ctx.beginPath(); ctx.ellipse(C * .22 * bl, 0, C * .2 * bl, C * .1 * bl, 0, 0, TAU); ctx.fill(); }
+          ctx.fillStyle = 'rgb(250,204,21)'; ctx.beginPath(); ctx.arc(0, 0, C * .09 * bl, 0, TAU); ctx.fill(); ctx.restore(); add();
+          sparks(bx, by, sp, t - .45, .9, C * 1.2, ['254,240,138', '134,239,172', '255,255,255']);
+        }
+      } };
+    },
+    // Giorno: Life Reflection — a living frog guards the piece
+    ward({ sq }) {
+      return { dur: 1.4, draw(t) {
+        const C = W / 8, [x, y] = SQ(sq), a = 1 - lin(1.0, 1.4, t), hop = Math.abs(Math.sin(t * 7)) * C * .25 * (1 - lin(.6, 1.2, t));
+        add(); for (let i = 0; i < 3; i++) { const p = lin(i * .18, i * .18 + .8, t); ring(x, y, C * (.25 + .7 * eOut(p)), 2.5 * (1 - p) + .5, '134,239,172', (1 - p) * .9); }
+        glow(x, y, C * .9, '74,222,128', .5 * a);
+        drawFrog(ctx, x, y - C * .15 - hop, C * .3 * eBack(lin(0, .2, t)), a);
+      } };
+    },
+    // Giorno: the damage bounces back onto the attacker
+    reflect({ sq }) {
+      const sp = makeSparks(30, seedN++);
+      return { dur: 1.1, shake: t => 6 * Math.exp(-t * 7), draw(t) {
+        const C = W / 8, [x, y] = SQ(sq), a = 1 - lin(.7, 1.1, t); add();
+        ring(x, y, C * (1.6 - 1.3 * eIn(lin(0, .35, t))), 4, '134,239,172', 1 - lin(.3, .4, t));
+        if (t > .32) { const q = lin(.32, 1, t); ring(x, y, C * (.2 + 1.4 * eOut(q)), 4 * (1 - q) + 1, '250,204,21', 1 - q); glow(x, y, C * 1.2, '250,204,21', .8 * (1 - lin(.32, .8, t))); sparks(x, y, sp, t - .32, .7, C * 1.4, ['254,240,138', '134,239,172', '255,255,255']); }
+        drawFrog(ctx, x, y - C * .55, C * .22, a * lin(0, .1, t));
+      } };
+    },
+    // Giorno: the Stand Arrow pierces Golden Experience — Requiem awakens
+    requiem({ sq }) {
+      const sp = makeSparks(40, seedN++), R = rng(seedN++), bugs = Array.from({ length: 10 }, () => ({ a: R() * TAU, sp: .5 + R() * .8, spin: (R() - .5) * 4 }));
+      return { dur: 2.4, shake: t => t > .35 && t < 1.3 ? 7 * Math.exp(-(t - .35) * 4) : 0, draw(t) {
+        const C = W / 8, [x, y] = SQ(sq), a = 1 - lin(1.9, 2.4, t);
+        if (t < .5) { const k = eIn(lin(0, .35, t)), sx = x < W / 2 ? W + C : -C, sy = -C * 1.2, ang = Math.atan2(y - sy, x - sx); drawStandArrow(ctx, lerp(sx, x, k), lerp(sy, y, k), C * 1.4, ang, 1 - lin(.38, .5, t)); }
+        add();
+        if (t > .35) {
+          const q = lin(.35, 2.2, t);
+          wash('254,240,138', .45 * (1 - lin(.35, .6, t)));
+          const w = C * .9 * eOut(lin(.35, .55, t)) * (1 - .6 * lin(.8, 2.2, t)), yy = clamp(y / W, .02, .98), g = ctx.createLinearGradient(0, 0, 0, W);
+          g.addColorStop(0, 'rgba(250,204,21,0)'); g.addColorStop(clamp(yy - .25), `rgba(250,204,21,${.55 * a})`); g.addColorStop(yy, `rgba(255,255,255,${.9 * a})`); g.addColorStop(clamp(yy + .25), `rgba(250,204,21,${.55 * a})`); g.addColorStop(1, 'rgba(250,204,21,0)');
+          ctx.fillStyle = g; ctx.fillRect(x - w / 2, 0, w, W);
+          for (let i = 0; i < 3; i++) { const p = lin(.35 + i * .2, 1.3 + i * .2, t); ring(x, y, C * (.3 + 2 * eOut(p)), 4 * (1 - p) + .5, '254,240,138', 1 - p); }
+          const hr = C * .5 * eBack(lin(.5, .9, t)), hy = y - C * .62 < C * .4 ? y + C * .62 : y - C * .62;
+          ctx.save(); ctx.translate(x, hy); ctx.rotate(t * 1.5); ctx.setLineDash([C * .08, C * .05]); ring(0, 0, hr, 3, '250,204,21', a); ctx.setLineDash([]); ctx.restore();
+          glow(x, y, C * 1.6, '250,204,21', .7 * a);
+          sparks(x, y, sp, t - .35, 1.1, C * 2, ['254,240,138', '250,204,21', '255,255,255']);
+          bugs.forEach(bg => { const d = C * (.3 + bg.sp * 1.6 * eOut(q)), an = bg.a + q * bg.spin; drawLadybug(ctx, x + Math.cos(an) * d, y + Math.sin(an) * d, C * .1, an + Math.PI / 2, a * lin(.4, .5, t)); });
+        }
+      } };
+    },
+    // Giorno Requiem: MUDA MUDA MUDA barrage, then the finishing punch
+    muda({ from, to }) {
+      const R = rng(seedN++), hits = Array.from({ length: 16 }, (_, i) => ({ t: .8 * Math.pow(i / 16, .75), ox: (R() - .5) * .9, oy: (R() - .5) * .9, s: .3 + R() * .2 })), sp = makeSparks(36, seedN++);
+      return { dur: 1.5, shake: t => t < .85 ? 3 + 2 * Math.sin(t * 60) : 9 * Math.exp(-(t - .85) * 6), draw(t) {
+        const C = W / 8, [ax, ay] = SQ(from), [bx, by] = SQ(to), ang = Math.atan2(by - ay, bx - ax), a = 1 - lin(1.15, 1.5, t);
+        add(); glow(ax, ay, C, '250,204,21', .5 * a);
+        hits.forEach(h => {
+          const dt = t - h.t; if (dt < 0 || dt > .22) return; const k = dt / .22, x = bx + h.ox * C - Math.cos(ang) * C * .5 * (1 - k), y = by + h.oy * C - Math.sin(ang) * C * .5 * (1 - k);
+          drawGoldFist(ctx, x, y, C * h.s, ang, 1 - k); add(); glow(x + Math.cos(ang) * C * .3, y + Math.sin(ang) * C * .3, C * .35, '255,255,255', (1 - k) * .8);
+        });
+        if (t > .85) {
+          const q = lin(.85, 1.4, t);
+          drawGoldFist(ctx, bx - Math.cos(ang) * C * .4, by - Math.sin(ang) * C * .4, C * .55 * eBack(lin(.85, .95, t)), ang, 1 - lin(1.0, 1.3, t)); add();
+          ring(bx, by, C * (.2 + 1.6 * eOut(q)), 5 * (1 - q) + 1, '250,204,21', 1 - q); glow(bx, by, C * 1.3, '255,255,255', .9 * (1 - lin(.85, 1.1, t)));
+          sparks(bx, by, sp, t - .85, .6, C * 1.6, ['254,240,138', '250,204,21', '255,255,255']);
+        }
+      } };
+    },
+    // Giorno Requiem: Return to Zero — the attack rewinds back to where it started
+    rtz({ from, to }) {
+      return { dur: 1.5, draw(t) {
+        const C = W / 8, [ax, ay] = SQ(from), [bx, by] = SQ(to), a = 1 - lin(1.15, 1.5, t); add();
+        for (let i = 0; i < 6; i++) { const k = eOut(lin(.1 + i * .04, .7 + i * .04, t)); glow(lerp(bx, ax, k), lerp(by, ay, k), C * .45, '250,204,21', .55 * (1 - i / 6) * a); }
+        for (let i = 0; i < 4; i++) { const p = lin(i * .1, .8 + i * .1, t); ctx.save(); ctx.translate(bx, by); ctx.rotate(-t * 6 - i); ctx.setLineDash([C * .1, C * .07]); ring(0, 0, C * (1.6 - 1.4 * eOut(p)), 2.5, i % 2 ? '255,255,255' : '250,204,21', (1 - p) * a); ctx.setLineDash([]); ctx.restore(); }
+        glow(bx, by, C * .9, '250,204,21', .6 * a);
+        const z = eBack(lin(.6, .85, t)); if (z > 0) { ctx.save(); ctx.translate(ax, ay); ctx.scale(.75, 1); ring(0, 0, C * .32 * z, C * .08, '254,240,138', a); ctx.restore(); glow(ax, ay, C * .8, '250,204,21', .6 * a * lin(.6, .7, t)); }
+      } };
+    },
     // Doppio promotes: Boss Ascension
     ascend({ sq }) {
       return { dur: 1.7, shake: t => t < .5 ? 3 * lin(0, .1, t) : 0, draw(t) {
@@ -2126,11 +2600,17 @@ document.getElementById('btn-autoflip').onclick = () => { autoFlip = !autoFlip; 
 document.getElementById('btn-maho').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; cfg[s].maho = !cfg[s].maho; resetGame(); };
 document.getElementById('btn-gojo').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; cfg[s].gojo = !cfg[s].gojo; resetGame(); };
 document.getElementById('btn-kc').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; cfg[s].kc = !cfg[s].kc; resetGame(); };
+document.getElementById('btn-gi').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; cfg[s].gi = !cfg[s].gi; resetGame(); };
+document.getElementById('btn-gi-life').onclick = () => giToggleMode('life');
+document.getElementById('btn-gi-ward').onclick = () => giToggleMode('ward');
+document.getElementById('btn-gi-muda').onclick = () => giToggleMode('muda');
+document.getElementById('btn-gi-arrow').onclick = giAwaken;
 
 ['w','b'].forEach(c => {
   document.getElementById(`pvp-${c}-maho`).onclick = () => { cfg[c].maho = !cfg[c].maho; resetGame(); };
   document.getElementById(`pvp-${c}-gojo`).onclick = () => { cfg[c].gojo = !cfg[c].gojo; resetGame(); };
   document.getElementById(`pvp-${c}-kc`).onclick = () => { cfg[c].kc = !cfg[c].kc; resetGame(); };
+  document.getElementById(`pvp-${c}-gi`).onclick = () => { cfg[c].gi = !cfg[c].gi; resetGame(); };
 });
 
 document.getElementById('btn-kc-switch').onclick = switchKcForm;

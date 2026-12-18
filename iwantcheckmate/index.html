@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Variant chess arena with Gojo, Mahoraga and Doppio/Diavolo special pieces." />
+  <meta name="description" content="Variant chess arena with Gojo, Mahoraga, Doppio/Diavolo and Giorno Giovanna special pieces." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%99%9A%3C/text%3E%3C/svg%3E" />
   <title>IWantCheckmate Variant Bots Arena</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -28,6 +28,7 @@
       <button id="btn-maho" style="--tog:#f59e0b" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-amber-300 border border-amber-500/40">☸️ Mahoraga: OFF</button>
       <button id="btn-gojo" style="--tog:#38bdf8" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-sky-300 border border-sky-500/40">🤞 Gojo: OFF</button>
       <button id="btn-kc" style="--tog:#f43f5e" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-rose-300 border border-rose-500/40">🎭 Doppio/Diavolo: OFF</button>
+      <button id="btn-gi" style="--tog:#eab308" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-yellow-300 border border-yellow-500/40">🐞 Giorno: OFF</button>
       <button id="btn-sound" style="--tog:#a78bfa" class="tog px-2 py-1 text-xs font-semibold rounded-lg bg-[#222634] text-violet-200 border border-violet-500/40">🔊 Sound</button>
       <button id="btn-flip" class="px-2 py-1 text-xs font-semibold rounded-lg bg-[#222634] text-gray-200 border border-gray-700">⇅ Flip</button>
       <button id="btn-reset" class="btn-primary px-2.5 py-1 text-xs font-semibold rounded-lg bg-purple-600 hover:bg-purple-500 text-white">↻ New</button>
@@ -52,18 +53,20 @@
         </div>
         <div class="bg-[#1c202d] border border-gray-700/80 rounded-xl p-2.5 space-y-1.5">
           <div class="text-xs font-extrabold text-white">⬜ Player 1 (White) Loadout</div>
-          <div class="grid grid-cols-3 gap-1.5">
+          <div class="grid grid-cols-4 gap-1">
             <button id="pvp-w-maho" style="--tog:#f59e0b" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-amber-500/40 text-amber-300">☸️ OFF</button>
             <button id="pvp-w-gojo" style="--tog:#38bdf8" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-sky-500/40 text-sky-300">🤞 OFF</button>
             <button id="pvp-w-kc" style="--tog:#f43f5e" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-rose-500/40 text-rose-300">🎭 OFF</button>
+            <button id="pvp-w-gi" style="--tog:#eab308" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-yellow-500/40 text-yellow-300">🐞 OFF</button>
           </div>
         </div>
         <div class="bg-[#1c202d] border border-gray-700/80 rounded-xl p-2.5 space-y-1.5">
           <div class="text-xs font-extrabold text-purple-200">⬛ Player 2 (Black) Loadout</div>
-          <div class="grid grid-cols-3 gap-1.5">
+          <div class="grid grid-cols-4 gap-1">
             <button id="pvp-b-maho" style="--tog:#f59e0b" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-amber-500/40 text-amber-300">☸️ OFF</button>
             <button id="pvp-b-gojo" style="--tog:#38bdf8" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-sky-500/40 text-sky-300">🤞 OFF</button>
             <button id="pvp-b-kc" style="--tog:#f43f5e" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-rose-500/40 text-rose-300">🎭 OFF</button>
+            <button id="pvp-b-gi" style="--tog:#eab308" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-yellow-500/40 text-yellow-300">🐞 OFF</button>
           </div>
         </div>
         <button id="pvp-start-btn" class="btn-go w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white">▶ Start / Reset 2P Match</button>
@@ -114,6 +117,23 @@
 
     <!-- Right Controls -->
     <section class="lg:col-span-3 flex flex-col gap-3">
+      <!-- Giorno Giovanna Panel -->
+      <div id="gi-panel" class="hidden bg-gradient-to-b from-[#2a2410] to-[#161923] border border-yellow-500/50 rounded-xl p-3 shadow-xl space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span id="gi-title" class="text-xs font-extrabold uppercase text-yellow-300">🐞 Giorno Giovanna</span>
+          <span id="gi-badge" class="shrink-0 font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-200 border border-yellow-400/40">GE</span>
+        </div>
+        <p id="gi-desc" class="text-[11px] text-yellow-100/80 leading-snug"></p>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-gi-life" class="ability px-2 py-1 rounded bg-emerald-700/60 hover:bg-emerald-600 text-[11px] font-bold text-white border border-emerald-400/40 disabled:opacity-40">🌱 Life Giver</button>
+          <button id="btn-gi-ward" class="ability px-2 py-1 rounded bg-lime-700/60 hover:bg-lime-600 text-[11px] font-bold text-white border border-lime-400/40 disabled:opacity-40">🐸 Life Reflect</button>
+          <button id="btn-gi-arrow" class="ability px-2 py-1 rounded bg-amber-600/70 hover:bg-amber-500 text-[11px] font-bold text-white border border-amber-300/50 disabled:opacity-40">🏹 Arrow 0/3</button>
+          <button id="btn-gi-muda" class="ability px-2 py-1 rounded bg-yellow-500/80 hover:bg-yellow-400 text-[11px] font-extrabold text-gray-950 border border-yellow-200/60 disabled:opacity-40">👊 MUDA MUDA</button>
+        </div>
+        <div class="text-[10px] font-mono text-gray-300 flex justify-between border-t border-yellow-500/20 pt-1"><span id="gi-cd1"></span><span id="gi-cd2"></span></div>
+        <div id="gi-banner" class="hidden text-[11px] font-bold text-center py-1 px-2 rounded bg-yellow-950 border border-yellow-400 text-yellow-100"></div>
+      </div>
+
       <!-- Doppio / Diavolo King Crimson Panel -->
       <div id="kc-panel" class="hidden bg-gradient-to-b from-[#2b121d] to-[#161923] border border-rose-500/50 rounded-xl p-3 shadow-xl space-y-2">
         <div class="flex items-center justify-between">

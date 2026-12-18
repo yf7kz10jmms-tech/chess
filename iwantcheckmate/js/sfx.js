@@ -99,6 +99,7 @@ window.SFX = (() => {
     tone(b, { t, type: 'sawtooth', f: 41.2, lp: 230, dur: d, a: .2, mode: 'hold', gain: .22, trem: [8, .85], wet: .2 });
     tone(b, { t, f: 34, dur: d, a: .3, mode: 'hold', gain: .3, wet: 0 });
   }
+  function croak(b, t) { tone(b, { t, type: 'sawtooth', f: 120, f2: 95, dur: .16, lp: 900, q: 4, gain: .22, trem: [32, 1], wet: .15 }); }
   function shatter(b, t, s = 1) {
     noise(b, { t, type: 'highpass', f: 2600, dur: .35, gain: .5 * s, wet: .5 });
     for (let i = 0; i < 22 * s; i++) tone(b, { t: t + R() * .45, f: 2500 + R() * 5000, dur: .15 + R() * .25, a: .001, gain: .025, wet: .6 });
@@ -196,6 +197,41 @@ window.SFX = (() => {
       noise(b, { t, type: 'highpass', f: 6000, dur: 1.3, a: 1.1, mode: 'swell', gain: .2, wet: .7 }); tone(b, { t, f: 90, f2: 40, dur: .4, gain: .6, wet: .3 });
     },
 
+    // ---- Giorno Giovanna / Golden Experience (JoJo's Bizarre Adventure: Golden Wind) ----
+    life_giver(t, b) { // a bright, plucked bloom of life
+      [523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(b, { t: t + i * .045, type: 'triangle', f, dur: .9, a: .003, gain: .07, wet: .7 }));
+      noise(b, { t, type: 'highpass', f: 5000, dur: .7, a: .4, mode: 'swell', gain: .12, wet: .8 });
+      [261.6, 329.6, 392].forEach(f => tone(b, { t, f, dur: 1.4, a: .25, gain: .045, vib: [5, 3], wet: .8 }));
+    },
+    life_reflect(t, b) { croak(b, t); croak(b, t + .22); [1568, 2093, 2637].forEach((f, i) => tone(b, { t: t + .1 + i * .05, type: 'triangle', f, dur: .6, gain: .04, wet: .8 })); },
+    reflect_hit(t, b) {
+      tone(b, { t, f: 60, f2: 400, dur: .25, a: .22, mode: 'swell', gain: .2, wet: .2 });
+      const T = t + .3; tone(b, { t: T, f: 220, f2: 50, dur: .4, gain: .8, dist: 6, wet: .3 }); noise(b, { t: T, dur: .1, f: 1500, q: 1, gain: .5, wet: .3 }); croak(b, T + .05);
+    },
+    stand_arrow(t, b) { // the Arrow flies, pierces, and Requiem awakens in a golden choir
+      noise(b, { t, f: 600, f2: 6000, q: 3, dur: .36, a: .33, mode: 'swell', gain: .4, wet: .3 });
+      const T = t + .35;
+      tone(b, { t: T, f: 3520, dur: .5, a: .001, gain: .08, wet: .6 }); tone(b, { t: T, f: 5274, dur: .35, a: .001, gain: .05, wet: .6 });
+      noise(b, { t: T, type: 'highpass', f: 3000, dur: .12, gain: .5, wet: .3 }); tone(b, { t: T, f: 120, f2: 35, dur: .9, gain: .8, dist: 4, wet: .4 });
+      [261.6, 329.6, 392, 523.3, 659.3].forEach((f, i) => tone(b, { t: T + .1, f, dur: 2.2, a: .6, mode: 'swell', gain: .05, detune: i % 2 ? 6 : -6, vib: [5, 3], wet: .95 }));
+      [1046.5, 1568, 2093].forEach((f, i) => tone(b, { t: T + .3 + i * .1, type: 'triangle', f, dur: 1.6, gain: .035, wet: 1 }));
+    },
+    muda(t, b, o = {}) { // MUDA MUDA MUDA: a barrage that keeps speeding up, then the finisher
+      const d = o.d || .8, n = o.n || 16; let tt = t;
+      for (let i = 0; i < n; i++) { const g = .3 + .25 * (i % 2); tone(b, { t: tt, f: 150 + (i % 3) * 18, f2: 48, dur: .08, gain: g, wet: .1 }); noise(b, { t: tt, dur: .04, f: 1100 + (i % 4) * 200, q: 1.2, gain: g * .8, wet: .15 }); tt += d / n * (1.25 - .5 * i / n); }
+      if (!o.noFinish) { const T = t + d + .05; tone(b, { t: T, f: 200, f2: 32, dur: .7, gain: 1, dist: 10, wet: .4 }); noise(b, { t: T, dur: .16, f: 900, q: .8, gain: .85, wet: .35 }); noise(b, { t: T, type: 'highpass', f: 4000, dur: .1, gain: .45, wet: .3 }); }
+    },
+    return_to_zero(t, b) { // reversed swell, a rewinding sweep, then a still, empty hum
+      noise(b, { t, type: 'highpass', f: 1500, dur: .5, a: .48, mode: 'swell', gain: .3, wet: .6 });
+      tone(b, { t, f: 1046.5, dur: .55, a: .5, mode: 'swell', gain: .12, wet: .7 }); tone(b, { t, f: 1568, dur: .55, a: .5, mode: 'swell', gain: .07, wet: .7 });
+      tone(b, { t: t + .05, type: 'sawtooth', f: 900, f2: 90, ft: .5, dur: .55, lp: 3000, lp2: 300, gain: .08, trem: [22, .9], wet: .4 });
+      tone(b, { t: t + .55, f: 55, dur: 1.2, a: .05, gain: .4, wet: .6 }); tone(b, { t: t + .55, type: 'triangle', f: 880, dur: 1.4, gain: .06, vib: [4, 5], wet: .9 });
+    },
+    gi_bloom(t, b) { S.life_giver(t, b); [130.8, 196, 261.6].forEach(f => tone(b, { t, f, dur: 3, a: .8, mode: 'hold', gain: .05, vib: [3, 2], wet: .9 })); },
+    gi_requiem(t, b) { [196, 246.9, 293.7, 392, 493.9].forEach((f, i) => tone(b, { t, f, dur: 1.4, a: .3, mode: 'hold', gain: .045, detune: i % 2 ? 7 : -7, vib: [5, 3], wet: .95 })); noise(b, { t, type: 'highpass', f: 6000, dur: 1.3, a: .4, mode: 'hold', gain: .06, wet: .9 }); },
+    gi_muda(t, b) { S.muda(t, b, { d: 1.5, n: 44, noFinish: true }); },
+    boom_giorno(t, b) { boom(b, t); [523.3, 659.3, 784, 1046.5, 1318.5, 1568].forEach((f, i) => tone(b, { t: t + .1 + i * .06, type: 'triangle', f, dur: 1.6, gain: .07, wet: .8 })); tone(b, { t, f: 1046.5, dur: 3, gain: .08, wet: 1 }); },
+
     // ---- win-screen cues (fired on the animation's own clock) ----
     gojo_infinity(t, b) { [196, 293.7, 392].forEach((f, i) => tone(b, { t, f, dur: 1.1, a: .35, gain: .05, detune: i * 4, vib: [3, 2], wet: .9 })); noise(b, { t, f: 2500, q: 6, dur: 1, a: .4, gain: .06, wet: .9 }); },
     gojo_blue(t, b) {
@@ -224,12 +260,13 @@ window.SFX = (() => {
     gojo: [[.05, 'gojo_infinity'], [.75, 'gojo_blue'], [1.75, 'gojo_red'], [3.2, 'gojo_spiral'], [4.65, 'gojo_charge'], [5.9, 'boom_gojo']],
     maho: [[0, 'maho_rumble'], ...[1.25, 2.0, 2.65, 3.2, 3.65, 4.02, 4.34, 4.62].map((tk, i) => [tk - .14, 'mahoraga_adapt', { p: 1 + i * .045 }]), [4.95, 'mahoraga_slash'], [5.15, 'mahoraga_slash'], [5.28, 'maho_riser'], [5.7, 'boom_maho']],
     diavolo: [[.3, 'doppio_ring', { n: 1 }], [.85, 'doppio_ring', { n: 1 }], [1.4, 'doppio_ring', { n: 1 }], [1.55, 'diavolo_switch'], [1.95, 'epitaph'], [3.1, 'kc_timestop'], [3.2, 'kc_menace'], [4.7, 'kc_windup'], [5.75, 'boom_diavolo']],
+    giorno: [[0, 'gi_bloom'], [1.4, 'stand_arrow'], [2.0, 'gi_requiem'], [3.3, 'gi_muda'], [4.85, 'return_to_zero'], [5.8, 'boom_giorno']],
     generic: [[0, 'generic_riser'], [.32, 'heartbeat'], [.78, 'heartbeat'], [.85, 'crack'], [1.07, 'crack'], [1.2, 'heartbeat'], [1.29, 'crack'], [1.7, 'boom_generic']]
   };
   Object.values(CUES).forEach(c => c.sort((a, b) => a[0] - b[0]));
 
   // Board ability → sound
-  const FX_MAP = { purple: 'hollow_purple', void: 'unlimited_void', adapt: 'mahoraga_adapt', slash: 'mahoraga_slash', swap: 'doppio_swap', epitaph: 'epitaph', timeErase: 'time_erase', blindSpot: 'blind_spot', donut: 'donut_punch', ambush: 'ambush', ascend: 'boss_ascension' };
+  const FX_MAP = { purple: 'hollow_purple', void: 'unlimited_void', adapt: 'mahoraga_adapt', slash: 'mahoraga_slash', swap: 'doppio_swap', epitaph: 'epitaph', timeErase: 'time_erase', blindSpot: 'blind_spot', donut: 'donut_punch', ambush: 'ambush', ascend: 'boss_ascension', life: 'life_giver', ward: 'life_reflect', reflect: 'reflect_hit', requiem: 'stand_arrow', muda: 'muda', rtz: 'return_to_zero' };
 
   // ---------- optional user samples ----------
   function loadManifest() {
