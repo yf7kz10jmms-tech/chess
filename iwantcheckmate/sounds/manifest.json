@@ -1,0 +1,3 @@
+{
+  "_readme": "Optional. Map a sound name to an audio file in this folder to replace the built-in synth sound, e.g. \"hollow_purple\": \"hollow_purple.mp3\" or \"boom_gojo\": { \"file\": \"boom.ogg\", \"gain\": 0.8 }. See sounds/README.md for every name."
+}

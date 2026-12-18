@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Variant chess arena with Gojo, Mahoraga and Doppio/Diavolo special pieces." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%99%9A%3C/text%3E%3C/svg%3E" />
+  <title>IWantCheckmate Variant Bots Arena</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/sfx.js"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="app-root" class="flex-1 flex flex-col">
+  <header class="border-b border-purple-900/40 bg-[#141720] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center font-extrabold text-white">♚</div>
+      <div>
+        <h1 class="font-extrabold text-sm sm:text-base text-white flex items-center gap-2">IWantCheckmate <span class="text-[10px] uppercase px-2 py-0.5 rounded bg-purple-600/30 text-purple-300 border border-purple-500/30">Variant Arena</span></h1>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button id="btn-mode" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-600/30 text-emerald-200 border border-emerald-400/50">🤖 vs Bot</button>
+      <button id="btn-autoflip" style="--tog:#818cf8" class="tog hidden px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-600/40 text-indigo-200 border border-indigo-400/50">🔄 Auto-Flip: ON</button>
+      <button id="btn-maho" style="--tog:#f59e0b" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-amber-300 border border-amber-500/40">☸️ Mahoraga: OFF</button>
+      <button id="btn-gojo" style="--tog:#38bdf8" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-sky-300 border border-sky-500/40">🤞 Gojo: OFF</button>
+      <button id="btn-kc" style="--tog:#f43f5e" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-rose-300 border border-rose-500/40">🎭 Doppio/Diavolo: OFF</button>
+      <button id="btn-sound" style="--tog:#a78bfa" class="tog px-2 py-1 text-xs font-semibold rounded-lg bg-[#222634] text-violet-200 border border-violet-500/40">🔊 Sound</button>
+      <button id="btn-flip" class="px-2 py-1 text-xs font-semibold rounded-lg bg-[#222634] text-gray-200 border border-gray-700">⇅ Flip</button>
+      <button id="btn-reset" class="btn-primary px-2.5 py-1 text-xs font-semibold rounded-lg bg-purple-600 hover:bg-purple-500 text-white">↻ New</button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Left Sidebar -->
+    <section class="lg:col-span-4 bg-[#161923] border border-gray-800 rounded-xl p-3.5 shadow-xl">
+      <div id="bot-roster-box">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">Select Variant Bot</h2>
+          <span class="text-xs text-gray-400">20 Bots</span>
+        </div>
+        <div id="bot-list" class="space-y-1.5 max-h-[340px] lg:max-h-[540px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <div id="pvp-setup-box" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">👥 2-Player Pass &amp; Play</h2>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Same Screen</span>
+        </div>
+        <div class="bg-[#1c202d] border border-gray-700/80 rounded-xl p-2.5 space-y-1.5">
+          <div class="text-xs font-extrabold text-white">⬜ Player 1 (White) Loadout</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="pvp-w-maho" style="--tog:#f59e0b" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-amber-500/40 text-amber-300">☸️ OFF</button>
+            <button id="pvp-w-gojo" style="--tog:#38bdf8" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-sky-500/40 text-sky-300">🤞 OFF</button>
+            <button id="pvp-w-kc" style="--tog:#f43f5e" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-rose-500/40 text-rose-300">🎭 OFF</button>
+          </div>
+        </div>
+        <div class="bg-[#1c202d] border border-gray-700/80 rounded-xl p-2.5 space-y-1.5">
+          <div class="text-xs font-extrabold text-purple-200">⬛ Player 2 (Black) Loadout</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="pvp-b-maho" style="--tog:#f59e0b" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-amber-500/40 text-amber-300">☸️ OFF</button>
+            <button id="pvp-b-gojo" style="--tog:#38bdf8" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-sky-500/40 text-sky-300">🤞 OFF</button>
+            <button id="pvp-b-kc" style="--tog:#f43f5e" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-rose-500/40 text-rose-300">🎭 OFF</button>
+          </div>
+        </div>
+        <button id="pvp-start-btn" class="btn-go w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white">▶ Start / Reset 2P Match</button>
+      </div>
+    </section>
+
+    <!-- Center Board -->
+    <section class="lg:col-span-5 flex flex-col items-center">
+      <div class="w-full max-w-[540px] bg-[#161923] border border-gray-800 rounded-xl p-2.5 mb-2.5 flex items-center justify-between shadow">
+        <div class="flex items-center gap-2.5">
+          <div id="bot-avatar" class="w-9 h-9 rounded-xl bg-purple-900/50 border border-purple-500/40 flex items-center justify-center text-xl">😱</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="bot-name" class="font-bold text-sm text-white">PanicFish</span>
+              <span id="bot-elo" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">3600 ELO</span>
+            </div>
+            <p id="bot-status" class="text-xs text-purple-300">Your turn</p>
+          </div>
+        </div>
+        <div id="thinking" class="hidden items-center gap-1.5 text-xs font-semibold text-purple-400"><span class="w-2 h-2 rounded-full bg-purple-400 animate-ping"></span> Thinking</div>
+      </div>
+
+      <div class="w-full max-w-[540px] flex items-stretch gap-2">
+        <div id="eval-bar" class="eval-bar">
+          <span id="eval-top" class="absolute top-1 left-0 right-0 text-center font-mono text-[9px] font-extrabold text-gray-200 z-20"></span>
+          <div class="absolute top-1/2 left-0 right-0 h-[1.5px] bg-purple-400/75 z-10"></div>
+          <div id="eval-white" class="eval-w"></div>
+          <span id="eval-bottom" class="absolute bottom-1 left-0 right-0 text-center font-mono text-[9px] font-extrabold text-gray-900 z-20">0.0</span>
+        </div>
+        <div class="relative flex-1">
+          <div id="board" class="board-grid"></div>
+          <canvas id="board-fx" class="pointer-events-none absolute inset-0 z-20" style="width:100%;height:100%"></canvas>
+          <div id="toast-layer" class="pointer-events-none absolute inset-0 overflow-hidden z-30"></div>
+        </div>
+      </div>
+
+      <div class="w-full max-w-[540px] bg-[#161923] border border-gray-800 rounded-xl p-2.5 mt-2.5 flex items-center justify-between shadow">
+        <div class="flex items-center gap-2">
+          <div id="bottom-badge" class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center text-xs font-bold">YOU</div>
+          <div class="text-sm font-semibold text-white"><span id="bottom-name">Challenger</span> (<span id="side-label">White</span>)</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-resign" class="hidden px-2.5 py-1 text-xs font-bold rounded bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-500/40">🏳️ Resign</button>
+          <button id="btn-side" class="px-2.5 py-1 text-xs font-medium rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700">Play as Black</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Controls -->
+    <section class="lg:col-span-3 flex flex-col gap-3">
+      <!-- Doppio / Diavolo King Crimson Panel -->
+      <div id="kc-panel" class="hidden bg-gradient-to-b from-[#2b121d] to-[#161923] border border-rose-500/50 rounded-xl p-3 shadow-xl space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="kc-title" class="text-xs font-extrabold uppercase text-rose-400">🎭 Doppio / Diavolo</span>
+          <span id="kc-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-400/40">Disguised</span>
+        </div>
+        <p id="kc-desc" class="text-[11px] text-rose-100/80 leading-snug">Replaces f-Bishop with a disguised Pawn. Hidden until revealed or switched!</p>
+        <div id="kc-hide-box" class="hidden">
+          <button id="btn-kc-privacy" class="w-full py-1 rounded bg-gray-900/90 border border-rose-400/40 text-[11px] font-bold text-rose-200">👁️ Hide Secret Identity (Pass Screen)</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-kc-switch" class="ability px-2 py-1 rounded bg-rose-700/60 hover:bg-rose-600 text-[11px] font-bold text-white border border-rose-400/40 disabled:opacity-40">🔄 Switch Form</button>
+          <button id="btn-kc-swap" class="ability px-2 py-1 rounded bg-emerald-700/60 hover:bg-emerald-600 text-[11px] font-bold text-white border border-emerald-400/40 disabled:opacity-40">📞 Pawn Swap</button>
+          <button id="btn-kc-epitaph" class="ability px-2 py-1 rounded bg-amber-700/60 hover:bg-amber-600 text-[11px] font-bold text-white border border-amber-400/40 disabled:opacity-40">👁️ Epitaph</button>
+          <button id="btn-kc-erase" class="ability px-2 py-1 rounded bg-purple-700/70 hover:bg-purple-600 text-[11px] font-bold text-white border border-purple-400/40 disabled:opacity-40">⏱️ Time Erase</button>
+        </div>
+        <div class="text-[10px] font-mono text-gray-300 flex justify-between border-t border-rose-500/20 pt-1">
+          <span id="kc-cd1">Switch: Ready | Swap: Ready</span>
+          <span id="kc-cd2">Epitaph: 0 | Erase: 0</span>
+        </div>
+        <div id="kc-action-banner" class="hidden text-[11px] font-bold text-center py-1 px-2 rounded bg-rose-950 border border-rose-400 text-rose-200"></div>
+      </div>
+
+      <!-- Gojo Panel -->
+      <div id="gojo-panel" class="hidden bg-gradient-to-b from-[#132232] to-[#161923] border border-sky-500/50 rounded-xl p-3 shadow-xl space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="gojo-title" class="text-xs font-extrabold uppercase text-sky-400">🤞 Limitless Gojo</span>
+          <span id="gojo-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Active</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-hp" class="ability px-2 py-1 rounded bg-purple-700/60 hover:bg-purple-600 text-[11px] font-bold text-purple-100 border border-purple-400/40 disabled:opacity-40">🟣 Hollow Purple</button>
+          <button id="btn-uv" class="ability px-2 py-1 rounded bg-indigo-700/60 hover:bg-indigo-600 text-[11px] font-bold text-indigo-100 border border-indigo-400/40 disabled:opacity-40">🌌 Unlimited Void</button>
+        </div>
+        <div class="text-[10px] font-mono text-gray-300 flex justify-between border-t border-sky-500/20 pt-1">
+          <span id="hp-cd">Purple: Ready</span>
+          <span id="uv-cd">Void: 1/1</span>
+        </div>
+        <div id="hp-banner" class="hidden text-[11px] font-bold text-center py-1 px-2 rounded bg-purple-950 border border-purple-400 text-purple-200">Click a rank/file ray to fire Hollow Purple!</div>
+      </div>
+
+      <!-- Mahoraga Panel -->
+      <div id="maho-panel" class="hidden bg-gradient-to-b from-[#231d14] to-[#161923] border border-amber-500/50 rounded-xl p-3 shadow-xl space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span id="maho-title" class="text-xs font-extrabold uppercase text-amber-400">☸️ Dharma Wheel</span>
+          <span id="maho-charges" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">8 / 8</span>
+        </div>
+        <div id="maho-threat" class="hidden text-[11px] font-semibold px-2 py-1 rounded border"></div>
+        <div id="maho-adapts" class="flex flex-wrap gap-1 pt-1 border-t border-amber-500/20"></div>
+      </div>
+
+      <!-- Match Info & Feed -->
+      <div class="bg-[#161923] border border-purple-800/40 rounded-xl p-3 shadow-xl">
+        <div class="text-[10px] font-bold uppercase text-purple-400" id="rule-header">Active Variant</div>
+        <h3 id="rule-title" class="font-bold text-white text-sm">PanicFish</h3>
+        <p id="rule-desc" class="text-xs text-gray-300 mt-0.5"></p>
+        <div class="mt-2 pt-1.5 border-t border-gray-800 flex justify-between text-xs"><span class="text-gray-400">State:</span><span id="rule-stat" class="font-mono font-bold text-emerald-400">ELO: 3600</span></div>
+      </div>
+
+      <div class="bg-[#161923] border border-gray-800 rounded-xl p-3 shadow-xl">
+        <div class="text-[10px] font-bold uppercase text-gray-400 mb-1">Feed</div>
+        <div id="bot-chat" class="text-xs italic text-purple-200 bg-[#1e2230] p-2 rounded-lg border border-purple-500/20 min-h-[42px] flex items-center"></div>
+      </div>
+
+      <div class="bg-[#161923] border border-gray-800 rounded-xl p-3 shadow-xl">
+        <div class="flex justify-between mb-1"><span class="text-[10px] font-bold uppercase text-gray-400">Moves</span><span id="eval-badge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-gray-800">Eval: 0.0</span></div>
+        <div id="move-history" class="font-mono text-xs bg-[#11131b] rounded-lg p-2 h-32 overflow-y-auto space-y-0.5 text-gray-300 border border-gray-800"></div>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <div id="modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <canvas id="victory-canvas" aria-hidden="true"></canvas>
+    <div id="victory-flash" aria-hidden="true"></div>
+    <div id="victory-caption" aria-hidden="true"></div>
+    <div id="victory-hint" aria-hidden="true">tap to skip</div>
+    <div class="modal-card bg-[#191d2b] border border-purple-500/40 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
+      <div id="modal-tag"></div>
+      <div id="modal-icon" class="text-5xl mb-2">🏆</div>
+      <h2 id="modal-title" class="text-xl font-extrabold text-white mb-1">Game Over</h2>
+      <p id="modal-sub" class="text-sm text-gray-300 mb-4"></p>
+      <div class="flex gap-3 justify-center">
+        <button id="modal-close" class="btn-ghost px-4 py-2 rounded-lg bg-gray-800 text-sm font-semibold">Inspect</button>
+        <button id="modal-rematch" class="btn-primary px-4 py-2 rounded-lg bg-purple-600 text-sm font-semibold text-white">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/game.js"></script>
+</body>
+</html>

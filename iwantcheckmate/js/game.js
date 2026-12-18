@@ -1,0 +1,2159 @@
+/* IWantCheckmate Variant Arena — game, piece models, board FX and win animations */
+// 1. COMPACT PIECE RENDERING
+const PATHS = {
+  P:'<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/>',
+  N:'<path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.04-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.99-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.99 2.5-3c1 0 1 3 1 3"/>',
+  B:'<path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.94 3-2 3-2zm6-4c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><circle cx="22.5" cy="8" r="2.5"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" fill="none"/>',
+  R:'<path d="M9 39h27v-3H9v3zm3-3v-4h21v4H12zm-1-22V9h4v2h5V9h5v2h5V9h4v5m-3 0l-3 3H14l-3-3m20 3v12.5H14V17m17 12.5l1.5 2.5h-20l1.5-2.5M11 14h23"/>',
+  Q:'<circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12zm0 0c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/>',
+  K:'<path d="M22.5 11.63V6M20 8h5" fill="none"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" fill="none"/>'
+};
+const svgWrap = (inner) => `<svg viewBox="0 0 45 45" class="piece-svg">${inner}</svg>`;
+const getPieceSvg = (c, t) => svgWrap(`<g fill="${c === 'w' ? '#fff' : '#1e1b2e'}" stroke="${c === 'w' ? '#1e1b2e' : '#f8fafc'}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${PATHS[t.toUpperCase()]}</g>`);
+// Special piece models (idle animations keep their phase across re-renders)
+const SIDE = c => c === 'w' ? { fill:'#f8fafc', shade:'#cbd5e1', stroke:'#1e1b2e' } : { fill:'#2a2540', shade:'#0b0a14', stroke:'#f1f5f9' };
+const animPhase = p => `animation-delay:-${((performance.now() / 1000) % p).toFixed(2)}s`;
+const pedestal = (c, accent) => { const s = SIDE(c); return `<path d="M10.5 36.5h24l1.8 4.3H8.7z" fill="${s.fill}" stroke="${s.stroke}" stroke-width="${c === 'w' ? 1.3 : .8}" stroke-linejoin="round"/><path d="M12.2 37.9h20.6" stroke="${accent}" stroke-width="1.1" stroke-linecap="round"/>`; };
+const getMahoSvg = (c, used = 0) => {
+  const s = SIDE(c), g = c === 'w' ? '#f59e0b' : '#fb7185', g2 = c === 'w' ? '#fde68a' : '#fecdd3', id = 'mh' + c, X = 22.5, Y = 8.6;
+  let spokes = '', knobs = '';
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a)
+    spokes += `<line x1="${(X+ca*1.9).toFixed(2)}" y1="${(Y+sa*1.9).toFixed(2)}" x2="${(X+ca*5.6).toFixed(2)}" y2="${(Y+sa*5.6).toFixed(2)}"/>`;
+    const lit = i < used;
+    knobs += `<line x1="${(X+ca*5.6).toFixed(2)}" y1="${(Y+sa*5.6).toFixed(2)}" x2="${(X+ca*7.2).toFixed(2)}" y2="${(Y+sa*7.2).toFixed(2)}"/><circle cx="${(X+ca*7.9).toFixed(2)}" cy="${(Y+sa*7.9).toFixed(2)}" r="${lit ? 1.35 : 1}" fill="${lit ? '#fff' : g}" stroke="${lit ? g : 'none'}" stroke-width=".6"/>`;
+  }
+  return svgWrap(`<defs><radialGradient id="${id}a"><stop offset="0" stop-color="${g}" stop-opacity=".75"/><stop offset="1" stop-color="${g}" stop-opacity="0"/></radialGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.fill}"/><stop offset="1" stop-color="${s.shade}"/></linearGradient></defs>
+    <circle class="sp-pulse" style="${animPhase(2.4)}" cx="${X}" cy="${Y}" r="11" fill="url(#${id}a)"/>
+    <g fill="url(#${id}b)" stroke="${s.stroke}" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M16.5 22.2 6.2 16.2l2.4 5.2-4.9 2.1 5.5 1.5-2.9 3.2 9.4-2.4z"/>
+      <path d="M28.5 22.2l10.3-6-2.4 5.2 4.9 2.1-5.5 1.5 2.9 3.2-9.4-2.4z"/>
+      <path d="M17.6 20.3h9.8l2.3 10.6-3 1.3h-8.4l-3-1.3z"/>
+      <path d="M14.6 31.4h15.8l2.7 5.1H11.9z"/>
+      <circle cx="22.5" cy="17.2" r="3.3"/>
+    </g>
+    <path d="M20.5 17h1.3M23.2 17h1.3M19.4 24.3h6.2M19.9 27.4h5.2" stroke="${g}" stroke-width=".85" stroke-linecap="round"/>
+    <path d="M29 23.4l4.8 3.6" stroke="${s.stroke}" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M33.6 27.6 41.8 11.2" stroke="${g2}" stroke-width="2" stroke-linecap="round"/><path d="M33.6 27.6 41.8 11.2" stroke="${g}" stroke-width=".7" stroke-linecap="round"/>
+    <path d="M31.9 25.6l3.6 2.8" stroke="${g}" stroke-width="1.6" stroke-linecap="round"/>
+    <g class="maho-wheel" style="${animPhase(9)}" stroke="${g}" stroke-width="1.25" stroke-linecap="round" fill="none"><circle cx="${X}" cy="${Y}" r="5.6" stroke-width="1.5"/><circle cx="${X}" cy="${Y}" r="4.5" stroke-width=".45" stroke-dasharray="1 1"/>${spokes}${knobs}<circle cx="${X}" cy="${Y}" r="1.9" fill="${g2}"/></g>
+    ${pedestal(c, g)}`);
+};
+const getGojoSvg = (c) => {
+  const id = 'gj' + c, line = c === 'w' ? '#0f172a' : '#7dd3fc';
+  return svgWrap(`<defs><radialGradient id="${id}b" cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#60a5fa"/><stop offset="1" stop-color="#1e3a8a"/></radialGradient><radialGradient id="${id}r" cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f87171"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient><radialGradient id="${id}a"><stop offset=".5" stop-color="#38bdf8" stop-opacity="0"/><stop offset=".86" stop-color="#38bdf8" stop-opacity=".38"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient><linearGradient id="${id}j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0b1120"/></linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbeafe"/></linearGradient></defs>
+    <circle class="sp-pulse" style="${animPhase(2.4)}" cx="22.5" cy="21.5" r="21" fill="url(#${id}a)"/>
+    <circle class="gojo-aura" style="${animPhase(14)}" cx="22.5" cy="21.5" r="19.3" fill="none" stroke="#7dd3fc" stroke-width=".9" stroke-dasharray="3 2.4"/>
+    <path d="M12 36.6c.5-7.6 3.6-12 10.5-12.8 6.9.8 10 5.2 10.5 12.8z" fill="url(#${id}j)" stroke="${line}" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M22.5 27v9.4M17.2 30.5l2.6 1M27.8 30.5l-2.6 1" stroke="#64748b" stroke-width=".7" stroke-linecap="round"/>
+    <path d="M17.9 21.3h9.2l-.6 4.7q-4 1.7-8 0z" fill="#0b1120" stroke="${line}" stroke-width="1" stroke-linejoin="round"/>
+    <circle cx="22.5" cy="15" r="5.6" fill="#fde7d4" stroke="#0f172a" stroke-width="1"/>
+    <path d="M16.4 15.4 14.2 7.8l3.6 2.4.3-5.6 3 3.6 1.4-5 1.6 5 3-3.4.2 5.4 3.6-2.2-2.1 7.4q-6.1-4.2-12.3 0z" fill="url(#${id}h)" stroke="#94a3b8" stroke-width=".85" stroke-linejoin="round"/>
+    <rect x="16.5" y="13.3" width="12" height="3.3" rx="1.3" fill="#0f172a"/><path d="M17.6 14.2h3" stroke="#475569" stroke-width=".5" stroke-linecap="round"/>
+    <path d="M21 18.9q1.5.7 3 0" stroke="#9a3412" stroke-width=".6" fill="none" stroke-linecap="round"/>
+    <circle class="sp-orb" style="${animPhase(1.8)}" cx="7.3" cy="20" r="2.7" fill="url(#${id}b)"/>
+    <circle class="sp-orb" style="animation-delay:-${(((performance.now() / 1000) + .9) % 1.8).toFixed(2)}s" cx="37.7" cy="20" r="2.7" fill="url(#${id}r)"/>
+    ${pedestal(c, '#38bdf8')}`);
+};
+const getDiavoloSvg = (c) => {
+  const id = 'dv' + c;
+  return svgWrap(`<defs><radialGradient id="${id}a"><stop offset="0" stop-color="#f43f5e" stop-opacity=".6"/><stop offset="1" stop-color="#f43f5e" stop-opacity="0"/></radialGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbcfe8"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
+    <circle class="sp-pulse" style="${animPhase(2.4)}" cx="22.5" cy="19" r="19" fill="url(#${id}a)"/>
+    <g class="kc-aura" style="${animPhase(1.6)}" fill="none" stroke="#f43f5e" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8.5 31c-2.3-6.6-1.2-12.6 4-15.8M36.5 31c2.3-6.6 1.2-12.6-4-15.8M13.6 8.6q8.9-6.4 17.8 0"/>
+      <path d="M7 32.5l1.5-1.5 1 2M38 32.5l-1.5-1.5-1 2" stroke-width=".9"/>
+    </g>
+    <path d="M13 36.6c.4-7.2 3.6-11.8 9.5-12.6 5.9.8 9.1 5.4 9.5 12.6z" fill="${c === 'w' ? '#ffe4e6' : '#1f0912'}" stroke="#e11d48" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M16.5 29.5l6 6.5M19.5 26.4l7.4 9.8M25 25.6l5.4 7.4M16.4 34.2l6.3-8.4M21 36.4l6.6-9.4M26.4 36.4l3.8-5" stroke="#e11d48" stroke-width=".55" opacity=".75"/>
+    <circle cx="22.5" cy="16.2" r="5" fill="#fde7d4" stroke="#7f1d1d" stroke-width="1"/>
+    <path d="M17 17c-1.5-7.5 2-11 5.5-11s7 3.5 5.5 11l2.8 8.5-3.4-2.4-.6-6.2c-1.4-2.6-3.1-4.2-4.3-4.6-1.2.4-2.9 2-4.3 4.6l-.6 6.2-3.4 2.4z" fill="url(#${id}h)" stroke="#be185d" stroke-width=".9" stroke-linejoin="round"/>
+    <g fill="#3f6212"><circle cx="18.6" cy="11" r=".75"/><circle cx="26.5" cy="10.6" r=".75"/><circle cx="17.4" cy="19.8" r=".7"/><circle cx="27.8" cy="19.4" r=".7"/><circle cx="22.5" cy="7.6" r=".7"/><circle cx="16.2" cy="23.4" r=".6"/><circle cx="28.8" cy="23.2" r=".6"/><circle cx="20.4" cy="8.6" r=".5"/><circle cx="24.8" cy="8.4" r=".5"/></g>
+    <ellipse cx="22.5" cy="13.5" rx="1.75" ry="1.15" fill="#fb7185" stroke="#7f1d1d" stroke-width=".5"/><circle cx="21.85" cy="13.35" r=".32" fill="#fff"/><circle cx="23.15" cy="13.35" r=".32" fill="#fff"/>
+    <path d="M20.2 16.7l1.3-.3M24.8 16.7l-1.3-.3" stroke="#7f1d1d" stroke-width=".8" stroke-linecap="round"/><path d="M21.3 19.3h2.4" stroke="#9f1239" stroke-width=".6" stroke-linecap="round"/>
+    ${pedestal(c, '#f43f5e')}`);
+};
+
+// 2. 20 IWANTCHECKMATE BOTS
+const BOTS = [
+  { id:'panicfish', name:'PanicFish', tag:'-300 ELO/Chk', avatar:'😱', elo:3600, desc:'Loses 300 ELO every time you put its King in check!', intro:'"Please don\'t check me..."', stat:s=>`ELO: ${s.elo} (Checks: ${s.checks})`, choose:(g,m,s)=>pickElo(m,s.elo) },
+  { id:'checkfish', name:'CheckFish', tag:'Forced Checks', avatar:'⚡', elo:3600, desc:'Must give check whenever possible!', intro:'"SEE CHECK. PLAY CHECK."', stat:s=>`Checks: ${s.fc}`, choose:(g,m,s)=>{const c=m.filter(x=>x.chk);if(c.length){s.fc++;return{move:c[0].move,quote:'"CHECK!!"'};}return{move:m[0].move};} },
+  { id:'knightmatefish', name:'KnightMateFish', tag:'Knight Mates', avatar:'🐴', elo:3600, desc:'Can ONLY checkmate you with a Knight!', intro:'"Knight checkmates only."', stat:s=>`Skipped: ${s.ms}`, choose:(g,m,s)=>{const a=m.filter(x=>!x.mate||x.move.piece==='n');if(a.length){s.ms+=m.length-a.length;return{move:a[0].move};}return{move:m[0].move};} },
+  { id:'pointlossfish', name:'BleedingFish', tag:'-100 ELO/Pt', avatar:'🩸', elo:3600, desc:'Loses 100 ELO per material point lost!', intro:'"Every piece costs 100 ELO!"', stat:s=>`ELO: ${s.elo}`, choose:(g,m,s)=>pickElo(m,s.elo) },
+  { id:'scaredfish', name:'ScaredFish', tag:'No Captures', avatar:'😨', elo:3400, desc:'Never initiates captures if a peaceful move exists.', intro:'"No violence!"', stat:s=>`Peaceful: ${s.pc}`, choose:(g,m,s)=>{const n=m.filter(x=>!x.move.captured);if(n.length){s.pc++;return{move:n[0].move};}return{move:m[0].move};} },
+  { id:'simpfish', name:'SimpFish', tag:'Spares Queen', avatar:'💐', elo:3500, desc:'Refuses to ever capture your Queen.', intro:'"I spare Her Majesty."', stat:s=>`Spared: ${s.sp}`, choose:(g,m,s)=>{const q=m.filter(x=>x.move.captured==='q'),ok=m.filter(x=>x.move.captured!=='q');if(q.length&&ok.length){s.sp++;return{move:ok[0].move};}return{move:(ok[0]||m[0]).move};} },
+  { id:'rampfish', name:'5-Sec RampFish', tag:'+600 ELO/Turn', avatar:'🚀', elo:600, desc:'Starts at 600 ELO and gains +600 ELO per turn up to 3600!', intro:'"Ramping up from 600 ELO!"', stat:s=>`Power: ${s.elo}/3600`, choose:(g,m,s)=>{const r=pickElo(m,s.elo);s.elo=Math.min(3600,s.elo+600);return r;} },
+  { id:'geometricfish', name:'GeometricFish', tag:'Longest Moves', avatar:'📐', elo:3500, desc:'Always plays the longest Euclidean distance move.', intro:'"Maximum distance!"', stat:s=>`Dist: ${s.dist.toFixed(1)}`, choose:(g,m,s)=>{let b=m[0],md=-1;m.forEach(x=>{const d=Math.hypot(x.move.to.charCodeAt(0)-x.move.from.charCodeAt(0),+x.move.to[1]-+x.move.from[1]);if(d>md){md=d;b=x;}});s.dist+=md;return{move:b.move};} },
+  { id:'31pieces', name:'CollectorFish', tag:'31 Pieces', avatar:'🧹', elo:3600, desc:'Refuses to mate until all 31 other pieces are captured!', intro:'"Clearing all pieces first."', stat:s=>`Pieces: ${countPieces(g)}/32`, choose:(g,m)=>{if(countPieces(g)>2){const nm=m.filter(x=>!x.mate);if(nm.length)return{move:nm[0].move};}return{move:m[0].move};} },
+  { id:'nthbest', name:'CoinFlipFish', tag:'P(n)=(1/2)^n', avatar:'🪙', elo:3600, desc:'#1 move 50%, #2 25%, #3 12.5%...', intro:'"Flipping coins..."', stat:s=>`Rank: #${s.br}`, choose:(g,m,s)=>{let n=0;while(n<m.length-1&&Math.random()<.5)n++;s.br=n+1;return{move:m[n].move};} },
+  { id:'secondbest', name:'RunnerUpFish', tag:'Always #2', avatar:'🥈', elo:3400, desc:'Always plays the 2nd best engine move.', intro:'"Silver medal moves."', stat:()=>`Always #2`, choose:(g,m)=>({move:m[m.length>1?1:0].move}) },
+  { id:'lightdark', name:'CheckerboardFish', tag:'Light/Dark', avatar:'🏁', elo:3600, desc:'Alternates between Light and Dark destination squares.', intro:'"Light, dark, light..."', stat:s=>`Next: ${s.tc%2===0?'LIGHT':'DARK'}`, choose:(g,m,s)=>{const l=s.tc++%2===0,f=m.filter(x=>((x.move.to.charCodeAt(0)-97+ +x.move.to[1]-1)%2===1)===l);return{move:(f[0]||m[0]).move};} },
+  { id:'capturetoggle', name:'Jekyll & Hyde', tag:'250↔3600', avatar:'🧪', elo:3600, desc:'Toggles between 3600 and 250 ELO on every capture!', intro:'"Captures flip my ELO!"', stat:s=>`Mode: ${s.elo}`, choose:(g,m,s)=>{const r=pickElo(m,s.elo);if(r.move.captured)s.elo=s.elo===3600?250:3600;return r;} },
+  { id:'queenassassin', name:'QueenHunter', tag:'Targets Queen', avatar:'🎯', elo:3500, desc:'Prioritizes capturing your Queen above all else.', intro:'"Where is your Queen?!"', stat:()=>`Hunting Queen`, choose:(g,m)=>({move:(m.find(x=>x.move.captured==='q')||m[0]).move}) },
+  { id:'alternatefish', name:'0 / 3600 Fish', tag:'0 or 3600', avatar:'🎭', elo:3600, desc:'Alternates between 3600 ELO and 0 ELO random moves.', intro:'"Genius then potato."', stat:s=>`Next: ${s.tc%2===0?'3600':'0'}`, choose:(g,m,s)=>{if(s.tc++%2===0){s.elo=3600;return{move:m[0].move};}s.elo=0;return{move:m[Math.floor(Math.random()*m.length)].move};} },
+  { id:'decayfish', name:'DecayFish', tag:'-50 ELO/Move', avatar:'⏳', elo:3600, desc:'Starts at 3600 ELO and loses 50 ELO every move.', intro:'"Draining 50 ELO/turn..."', stat:s=>`ELO: ${s.elo}`, choose:(g,m,s)=>{const r=pickElo(m,s.elo);s.elo=Math.max(0,s.elo-50);return r;} },
+  { id:'mirrorfish', name:'MirrorFish', tag:'Copies Rank', avatar:'🪞', elo:3600, desc:'Copies the move rank of your previous move!', intro:'"Mirroring your move quality."', stat:s=>`Your Rank: #${s.pr}`, choose:(g,m,s)=>({move:m[Math.min(m.length-1,Math.max(0,s.pr-1))].move}) },
+  { id:'tony', name:'Tony (2100)', tag:'+200 Punisher', avatar:'🤓', elo:2100, desc:'Gains +200 ELO when you miss the #1 engine move!', intro:'"Play accurately or I power up."', stat:s=>`Tony: ${s.elo}`, choose:(g,m,s)=>pickElo(m,s.elo) },
+  { id:'blunderfish', name:'5% BlunderFish', tag:'5% Blunder', avatar:'🎲', elo:3600, desc:'95% Stockfish, 5% worst move on the board.', intro:'"95% god. 5% chaos."', stat:s=>`Blunders: ${s.bl}`, choose:(g,m,s)=>{if(Math.random()<.05&&m.length>1){s.bl++;return{move:m[m.length-1].move};}return{move:m[0].move};} },
+  { id:'equalizer', name:'0.00 Equalizer', tag:'0.00 Eval', avatar:'⚖️', elo:3000, desc:'Keeps evaluation as close to 0.00 as possible.', intro:'"Perfectly balanced."', stat:()=>`Target: 0.00`, choose:(g,m)=>{let b=m[0],d=Infinity;m.forEach(x=>{if(Math.abs(x.ev)<d){d=Math.abs(x.ev);b=x;}});return{move:b.move};} }
+];
+
+// 3. SPECIAL PIECES STATE (MAHORAGA, GOJO, DOPPIO/DIAVOLO KING CRIMSON)
+const TNAMES = { p:'Pawn', n:'Knight', b:'Bishop', r:'Rook', q:'Queen', k:'King' };
+let isTwoPlayer = false, autoFlip = true, playerColor = 'w', orientation = 'w';
+let cfg = { w:{maho:false,gojo:false,kc:false}, b:{maho:false,gojo:false,kc:false} };
+let maho = {w:null,b:null}, gojo = {w:null,b:null}, kc = {w:null,b:null};
+let game = new Chess(), selectedSq = null, legalTargets = [], lastMove = null;
+let currentBot = BOTS[0], botState = {}, isBotThinking = false, isGameOver = false, historyLog = [];
+let gameEndingSpecial = null, lastCheckKey = null;
+let kcActionMode = null; // 'pickIdentity' | 'swapPawn' | 'epitaphPiece' | 'epitaphDest' | 'timeEraseTele'
+let epitaphChosenFrom = null;
+let pendingTimeErase = null; // { victimColor, preFen, preState, oppMove, postFen }
+
+const oppOf = c => c === 'w' ? 'b' : 'w';
+const cName = c => c === 'w' ? 'White' : 'Black';
+const getMoveSpecial = (mv, side) => mv.isMaho ? 'maho'
+  : mv.isDiavolo ? 'diavolo'
+  : gojo[side]?.active && gojo[side].sq === mv.from ? 'gojo'
+  : kc[side]?.active && kc[side].sq === mv.from ? 'diavolo'
+  : null;
+const toRC = sq => ({ r: 8 - +sq[1], c: sq.charCodeAt(0) - 97 });
+const toSq = (r, c) => (r >= 0 && r < 8 && c >= 0 && c < 8) ? String.fromCharCode(97 + c) + (8 - r) : null;
+const hasKing = (ch, c) => ch.board().some(row => row.some(p => p && p.color === c && p.type === 'k'));
+const countPieces = ch => ch.board().reduce((a, r) => a + r.filter(Boolean).length, 0);
+
+function safeLoad(ch, fen) {
+  try { const p = new Chess(); if (p.load(fen)) { ch.load(fen); return true; } } catch (e) {}
+  return false;
+}
+
+function resetSpecials() {
+  if (!isTwoPlayer) cfg[oppOf(playerColor)] = { maho:false, gojo:false, kc:false };
+  kcActionMode = null; epitaphChosenFrom = null; pendingTimeErase = null;
+
+  ['w','b'].forEach(c => {
+    maho[c] = { active: cfg[c].maho, sq: cfg[c].maho ? (c==='w'?'d1':'d8') : null, charges: 8, adapted: new Set() };
+    gojo[c] = { active: cfg[c].gojo, sq: cfg[c].gojo ? (c==='w'?'a1':'a8') : null, purpleCd: 0, voidUsed: false, voidCenter: null, voidTurns: 0, aimingPurple: false };
+
+    if (cfg[c].kc) {
+      // Replace f-file Bishop (f1/f8) with a Pawn (giving 8 Pawns)
+      const bSq = c === 'w' ? 'f1' : 'f8';
+      const defaultPawn = c === 'w' ? 'e2' : 'e7';
+      game.remove(bSq);
+      game.put({ type: 'p', color: c }, bSq);
+      kc[c] = {
+        active: true,
+        sq: defaultPawn,          // Secretly Doppio in disguise among the 8 Pawns
+        form: 'doppio',           // 'doppio' | 'diavolo'
+        revealed: false,          // Secret identity until revealed or switched
+        privacyHidden: false,     // Allows hiding secret marker in 2P pass-and-play
+        switchCd: 0,
+        swapCd: 0,
+        epitaphCd: 0,
+        eraseCd: 0,
+        eraseMaxCd: 3,            // Permanently drops to 2 on disguised pawn promotion
+        donutSafeTurns: 0,        // Cannot be recaptured by P/N/B on next turn after Diavolo capture
+        epitaphLock: null,        // { from, to } forced next move for opponent
+        afterTimeEraseTurn: false // Cannot checkmate on exact follow-up turn after Time Erase
+      };
+    } else {
+      kc[c] = { active: false };
+    }
+  });
+
+  // If White enabled Doppio/Diavolo, prompt secret identity selection before first move
+  if (kc.w.active) {
+    kcActionMode = 'pickIdentity';
+  } else if (isTwoPlayer && kc.b.active) {
+    kcActionMode = 'pickIdentity';
+  }
+}
+
+// Unlimited Void & Donut helpers
+function isFrozenByVoid(sq, side) {
+  const g = gojo[oppOf(side)];
+  if (!g || !g.voidCenter || g.voidTurns <= 0) return false;
+  const a = toRC(g.voidCenter), b = toRC(sq);
+  return Math.abs(a.r - b.r) <= 1 && Math.abs(a.c - b.c) <= 1;
+}
+
+function isAnyVoid(sq) {
+  return ['w','b'].some(c => {
+    const g = gojo[c];
+    if (!g || !g.voidCenter || g.voidTurns <= 0) return false;
+    const a = toRC(g.voidCenter), b = toRC(sq);
+    return Math.abs(a.r - b.r) <= 1 && Math.abs(a.c - b.c) <= 1;
+  });
+}
+
+// Mahoraga reach & check helpers
+function getMahoReach(ch, side) {
+  const reach = new Set(), m = maho[side];
+  if (!m || !m.active || !m.sq) return reach;
+  const { r, c } = toRC(m.sq), b = ch.board(), opp = oppOf(side);
+  const add = (tr, tc) => { const s = toSq(tr, tc); if (s && s !== m.sq && b[tr][tc]?.color !== side) reach.add(s); };
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(r + dr, c + dc);
+  if (m.adapted.has('n')) [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => add(r + dr, c + dc));
+  if (m.adapted.has('p')) {
+    const d = side === 'w' ? -1 : 1, sr = side === 'w' ? 6 : 1;
+    if (r + d >= 0 && r + d < 8 && !b[r + d][c]) { add(r + d, c); if (r === sr && !b[r + 2 * d][c]) add(r + 2 * d, c); }
+    [-1, 1].forEach(dc => { const tr = r + d, tc = c + dc; if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8 && b[tr][tc]?.color === opp) add(tr, tc); });
+  }
+  const dirs = [];
+  if (m.adapted.has('r') || m.adapted.has('q')) dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+  if (m.adapted.has('b') || m.adapted.has('q')) dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+  dirs.forEach(([dr, dc]) => {
+    let tr = r + dr, tc = c + dc;
+    while (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
+      if (!b[tr][tc]) add(tr, tc);
+      else { if (b[tr][tc].color === opp) add(tr, tc); break; }
+      tr += dr; tc += dc;
+    }
+  });
+  return reach;
+}
+
+// Diavolo custom movement: Full-range Bishop + up to 2 squares orthogonally + can jump over 1 friendly piece per move
+function getDiavoloMoves(ch, side) {
+  const k = kc[side];
+  if (!k || !k.active || !k.sq || k.form !== 'diavolo' || isFrozenByVoid(k.sq, side)) return [];
+  const { r, c } = toRC(k.sq), b = ch.board(), moves = [];
+
+  // Diagonal rays (full-range Bishop, can jump over at most 1 friendly piece)
+  [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr, dc]) => {
+    let tr = r + dr, tc = c + dc, jumpedFriendly = 0;
+    while (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
+      const occ = b[tr][tc], to = toSq(tr, tc);
+      if (!occ) {
+        moves.push({ from: k.sq, to, piece: 'b', color: side, isDiavolo: true });
+      } else if (occ.color === side) {
+        jumpedFriendly++;
+        if (jumpedFriendly > 1) break;
+      } else {
+        moves.push({ from: k.sq, to, piece: 'b', color: side, captured: occ.type, isDiavolo: true });
+        break;
+      }
+      tr += dr; tc += dc;
+    }
+  });
+
+  // Orthogonal rays (up to 2 squares, can jump over 1 friendly piece)
+  [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => {
+    let jumpedFriendly = 0;
+    for (let step = 1; step <= 2; step++) {
+      const tr = r + dr * step, tc = c + dc * step;
+      if (tr < 0 || tr >= 8 || tc < 0 || tc >= 8) break;
+      const occ = b[tr][tc], to = toSq(tr, tc);
+      if (!occ) {
+        moves.push({ from: k.sq, to, piece: 'b', color: side, isDiavolo: true });
+      } else if (occ.color === side) {
+        jumpedFriendly++;
+        if (jumpedFriendly > 1) break;
+      } else {
+        moves.push({ from: k.sq, to, piece: 'b', color: side, captured: occ.type, isDiavolo: true });
+        break;
+      }
+    }
+  });
+
+  return moves.filter(mv => {
+    if (k.afterTimeEraseTurn && mv.captured === 'k') return false;
+    if (mv.captured === 'k') return true;
+    const sim = new Chess(ch.fen());
+    sim.remove(mv.from); sim.remove(mv.to);
+    sim.put({ type: 'b', color: side }, mv.to);
+    const parts = sim.fen().split(' '); parts[1] = side;
+    const probe = new Chess();
+    if (safeLoad(probe, parts.join(' ')) && probe.in_check()) return false;
+    if (k.afterTimeEraseTurn) {
+      parts[1] = oppOf(side);
+      if (safeLoad(probe, parts.join(' ')) && probe.in_checkmate()) return false;
+    }
+    return true;
+  });
+}
+
+function getDiavoloReach(ch, side) {
+  return new Set(getDiavoloMoves(ch, side).map(m => m.to));
+}
+
+function isKingCheckedCustom(ch, kingColor) {
+  const opp = oppOf(kingColor), b = ch.board();
+  let kSq = null;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c]?.color === kingColor && b[r][c]?.type === 'k') kSq = toSq(r, c);
+  if (!kSq) return false;
+  if (isFrozenByVoid(kSq, kingColor)) return true;
+  if (maho[opp]?.active && getMahoReach(ch, opp).has(kSq)) return true;
+  if (kc[opp]?.active && kc[opp].form === 'diavolo' && getDiavoloReach(ch, opp).has(kSq)) return true;
+  return false;
+}
+
+function getEnemyAttackers(ch, targetSq, atkColor) {
+  if (!hasKing(ch, 'w') || !hasKing(ch, 'b')) return [];
+  const parts = ch.fen().split(' '); parts[1] = atkColor; parts[3] = '-';
+  const probe = new Chess();
+  if (!safeLoad(probe, parts.join(' '))) return [];
+  return probe.moves({ verbose: true }).filter(m => m.to === targetSq && !isFrozenByVoid(m.from, atkColor)).map(m => ({ sq: m.from, type: m.piece }));
+}
+
+function getMahoThreat(ch, side) {
+  const m = maho[side];
+  if (!m || !m.active || !m.sq) return { unadapted: new Set(), lethal: false };
+  const unadapted = new Set(getEnemyAttackers(ch, m.sq, oppOf(side)).filter(a => !m.adapted.has(a.type)).map(a => a.type));
+  return { unadapted, lethal: unadapted.size >= 2 };
+}
+
+// Standard moves filtered by Void, Gojo Infinity, Mahoraga, Doppio Tururururu pin/check immunity, Diavolo Donut, and Epitaph lock
+function getLegalStdMoves(ch, side = ch.turn(), sqFilter = null) {
+  const opp = oppOf(side), oppGojo = gojo[opp], oppMaho = maho[opp], myKc = kc[side], oppKc = kc[opp];
+  let moves = ch.moves(sqFilter ? { verbose: true, square: sqFilter } : { verbose: true });
+
+  // Doppio Passive "Tururururu...": While in Doppio form, cannot be put in check or pinned
+  if (myKc?.active && myKc.form === 'doppio' && myKc.sq && (!sqFilter || sqFilter === myKc.sq)) {
+    const parts = ch.fen().split(' ');
+    // Generate pseudo-legal pawn moves for Doppio even if pinned
+    const { r, c } = toRC(myKc.sq), dir = side === 'w' ? -1 : 1, sr = side === 'w' ? 6 : 1, b = ch.board();
+    const extra = [];
+    if (r + dir >= 0 && r + dir < 8 && !b[r + dir][c]) {
+      extra.push({ from: myKc.sq, to: toSq(r + dir, c), piece: 'p', color: side, flags: 'n', san: toSq(r + dir, c) });
+      if (r === sr && !b[r + 2 * dir][c]) extra.push({ from: myKc.sq, to: toSq(r + 2 * dir, c), piece: 'p', color: side, flags: 'b', san: toSq(r + 2 * dir, c) });
+    }
+    [-1, 1].forEach(dc => {
+      const tr = r + dir, tc = c + dc;
+      if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8 && b[tr][tc]?.color === opp) {
+        extra.push({ from: myKc.sq, to: toSq(tr, tc), piece: 'p', color: side, captured: b[tr][tc].type, flags: 'c', san: `myKc.sq[0]x{toSq(tr, tc)}` });
+      }
+    });
+    extra.forEach(em => { if (!moves.some(m => m.from === em.from && m.to === em.to)) moves.push(em); });
+  }
+
+  if (oppGojo?.voidCenter && oppGojo.voidTurns > 0) moves = moves.filter(m => !isFrozenByVoid(m.from, side));
+  if (oppGojo?.active && oppGojo.sq) moves = moves.filter(m => !(m.to === oppGojo.sq && m.piece === 'p'));
+
+  if (oppMaho?.active && oppMaho.sq) {
+    const threat = getMahoThreat(ch, opp);
+    moves = moves.filter(m => m.to !== oppMaho.sq || (!oppMaho.adapted.has(m.piece) && (threat.lethal || oppMaho.charges > 0)));
+  }
+
+  // Diavolo Donut Passive: Cannot be recaptured on the very next turn by P, N, or B
+  if (oppKc?.active && oppKc.form === 'diavolo' && oppKc.sq && oppKc.donutSafeTurns > 0) {
+    moves = moves.filter(m => !(m.to === oppKc.sq && ['p','n','b'].includes(m.piece)));
+  }
+
+  // Epitaph Forced Fate: Opponent is locked into declared { from, to }
+  if (oppKc?.active && oppKc.epitaphLock) {
+    const locked = moves.filter(m => m.from === oppKc.epitaphLock.from && m.to === oppKc.epitaphLock.to);
+    return locked; // If empty (became illegal), opponent must pass turn!
+  }
+
+  if (isKingCheckedCustom(ch, side)) {
+    moves = moves.filter(m => {
+      if ((oppMaho?.active && m.to === oppMaho.sq) || (oppKc?.active && m.to === oppKc.sq)) return true;
+      const sim = new Chess(ch.fen());
+      if (!sim.move(m)) return false;
+      return !isKingCheckedCustom(sim, side);
+    });
+  }
+  return moves;
+}
+
+function getMahoragaMoves(ch, side) {
+  const m = maho[side];
+  if (!m || !m.active || !m.sq || isFrozenByVoid(m.sq, side)) return [];
+  const b = ch.board(), list = [];
+  for (const to of getMahoReach(ch, side)) {
+    const { r, c } = toRC(to), occ = b[r][c];
+    list.push({ from: m.sq, to, piece: 'q', color: side, captured: occ?.type, isMaho: true });
+  }
+  return list.filter(mv => {
+    if (mv.captured === 'k') return true;
+    const sim = new Chess(ch.fen());
+    sim.remove(mv.from); sim.remove(mv.to); sim.put({ type: 'q', color: side }, mv.to);
+    const parts = sim.fen().split(' '); parts[1] = side;
+    const probe = new Chess();
+    return (!safeLoad(probe, parts.join(' ')) || !probe.in_check()) && !isKingCheckedCustom(sim, side);
+  });
+}
+
+function isSideCheckmated(ch, side) {
+  if (ch.turn() !== side || !hasKing(ch, 'w') || !hasKing(ch, 'b')) return false;
+  if (kc[oppOf(side)]?.epitaphLock) return false; // Epitaph pass rule
+  const chk = ch.in_check() || isKingCheckedCustom(ch, side);
+  return chk && !getLegalStdMoves(ch, side).length && !getMahoragaMoves(ch, side).length && !getDiavoloMoves(ch, side).length;
+}
+
+function applyCustomPieceMove(ch, mv, side, typeChar, labelChar) {
+  const opp = oppOf(side), cap = ch.get(mv.to);
+  ch.remove(mv.from);
+  if (cap) ch.remove(mv.to);
+  ch.put({ type: typeChar, color: side }, mv.to);
+  if (mv.isMaho) maho[side].sq = mv.to;
+  if (mv.isDiavolo) {
+    kc[side].sq = mv.to;
+    if (cap) kc[side].donutSafeTurns = 1; // Donut passive!
+  }
+  if (gojo[opp]?.active && gojo[opp].sq === mv.to) { gojo[opp].active = false; gojo[opp].sq = null; }
+  if (maho[opp]?.active && maho[opp].sq === mv.to && !(mv.isDiavolo && cap)) { maho[opp].active = false; maho[opp].sq = null; }
+
+  const both = hasKing(ch, 'w') && hasKing(ch, 'b');
+  if (both) {
+    const parts = ch.fen().split(' '); parts[1] = opp; parts[3] = '-';
+    if (opp === 'w') parts[5] = String(+parts[5] + 1);
+    safeLoad(ch, parts.join(' '));
+  }
+  const mate = cap?.type === 'k' || (both && (ch.in_checkmate() || isSideCheckmated(ch, opp)));
+  const chk = both && !mate && (ch.in_check() || isKingCheckedCustom(ch, opp));
+  return { from: mv.from, to: mv.to, captured: cap?.type, san: `labelChar{cap?'x':''}mv.to{mate?'#':(chk?'+':'')}` };
+}
+
+// 4. GOJO & DOPPIO/DIAVOLO ABILITIES
+function getHollowPurpleDirs(ch, side) {
+  const g = gojo[side];
+  if (!g || !g.active || !g.sq || g.purpleCd > 0 || isFrozenByVoid(g.sq, side)) return [];
+  const { r, c } = toRC(g.sq), b = ch.board(), enemy = oppOf(side), out = [];
+  [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => {
+    const hits = [], line = [];
+    let tr = r + dr, tc = c + dc;
+    while (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
+      const sq = toSq(tr, tc); line.push(sq);
+      const occ = b[tr][tc];
+      if (occ) {
+        if (occ.type === 'k') break;
+        if (occ.color === enemy) hits.push({ sq, type: occ.type });
+        if (occ.color === side || hits.length >= 2) break;
+      }
+      tr += dr; tc += dc;
+    }
+    if (hits.length) out.push({ line, hits });
+  });
+  return out;
+}
+
+function fireHollowPurple(ray, side) {
+  const opp = oppOf(side);
+  BoardFX.play('purple', { from: gojo[side].sq, line: ray.line, hits: ray.hits.map(h => h.sq) });
+  ray.hits.forEach(h => {
+    game.remove(h.sq);
+    if (maho[opp]?.sq === h.sq) { maho[opp].active = false; maho[opp].sq = null; }
+    if (gojo[opp]?.sq === h.sq) { gojo[opp].active = false; gojo[opp].sq = null; }
+    if (kc[opp]?.sq === h.sq) { kc[opp].active = false; kc[opp].sq = null; }
+  });
+  gojo[side].aimingPurple = false; gojo[side].purpleCd = 3;
+  gameEndingSpecial = 'gojo';
+  passTurnClean(side, `🟣Purple(${ray.hits.length})`);
+  toast('🟣 HOLLOW PURPLE!', `${cName(side)} erased ${ray.hits.map(h=>TNAMES[h.type]+'@'+h.sq).join(', ')}!`);
+}
+
+function activateVoid() {
+  const side = game.turn(), g = gojo[side];
+  if (!g || !g.active || !g.sq || g.voidUsed || isBotThinking || isGameOver || !isHumanTurn()) return;
+  g.voidUsed = true; g.voidCenter = g.sq; g.voidTurns = 1; g.aimingPurple = false;
+  BoardFX.play('void', { center: g.sq });
+  gameEndingSpecial = 'gojo';
+  passTurnClean(side, `🌌Void@${g.sq}`);
+  toast('🌌 UNLIMITED VOID!', `${cName(side)} froze all enemies in a 3x3 domain!`);
+}
+
+function switchKcForm() {
+  const side = game.turn(), k = kc[side];
+  if (!k || !k.active || !k.sq || k.switchCd > 0 || isBotThinking || isGameOver || !isHumanTurn()) return;
+  const toDiavolo = k.form === 'doppio';
+  k.form = toDiavolo ? 'diavolo' : 'doppio';
+  k.revealed = true;
+  k.switchCd = 1;
+  BoardFX.play('kcSwitch', { sq: k.sq, toDiavolo });
+  game.remove(k.sq);
+  game.put({ type: toDiavolo ? 'b' : 'p', color: side }, k.sq);
+  selectedSq = null; legalTargets = []; kcActionMode = null;
+  toast(toDiavolo ? '👹 KING CRIMSON!' : '📞 TURURURURU...', `${cName(side)} switched to ${toDiavolo ? 'Diavolo' : 'Doppio'} (Free Action)!`);
+  updateAllUI();
+}
+
+function triggerEpitaph() {
+  const side = game.turn(), k = kc[side];
+  if (!k || !k.active || k.epitaphCd > 0 || isBotThinking || isGameOver || !isHumanTurn()) return;
+  if (isTwoPlayer) {
+    kcActionMode = 'epitaphPiece';
+    epitaphChosenFrom = null;
+    toast('👁️ EPITAPH DECLARED!', `${cName(oppOf(side))}: Select the exact piece & square you will move next turn!`);
+    updateAllUI();
+  } else {
+    // Against Bot: forecast & lock the bot's top engine move for next turn!
+    const parts = game.fen().split(' '); parts[1] = oppOf(side); parts[3] = '-';
+    const sim = new Chess();
+    if (safeLoad(sim, parts.join(' '))) {
+      const ranked = getRankedMoves(sim, 2);
+      if (ranked.length) {
+        k.epitaphLock = { from: ranked[0].move.from, to: ranked[0].move.to };
+        k.epitaphCd = 2;
+        BoardFX.play('epitaph', k.epitaphLock);
+        toast('👁️ EPITAPH FORECAST!', `Foreseen fate: Bot is locked into ${ranked[0].move.from} → ${ranked[0].move.to}!`);
+        updateAllUI();
+      }
+    }
+  }
+}
+
+function triggerTimeErase() {
+  const side = isTwoPlayer ? (pendingTimeErase?.victimColor || game.turn()) : playerColor;
+  const k = kc[side];
+  if (!k || !k.active || !pendingTimeErase || pendingTimeErase.victimColor !== side) return;
+  const isEpitaphCounter = Boolean(k.epitaphLock);
+  if (!isEpitaphCounter && k.eraseCd > 0) return;
+
+  // Restore pre-move board, then replay ONLY the opponent's destination movement without capture/check
+  const { preFen, oppMove } = pendingTimeErase;
+  const movingPiece = new Chess(preFen).get(oppMove.from);
+  safeLoad(game, preFen);
+  if (movingPiece) {
+    game.remove(oppMove.from);
+    game.put(movingPiece, oppMove.to); // Destination square keeps opponent's piece; captured friendly piece stays alive!
+  }
+  // Set turn back to `side`!
+  const parts = game.fen().split(' '); parts[1] = side; parts[3] = '-';
+  safeLoad(game, parts.join(' '));
+
+  // Transform into Diavolo if still Doppio so he can teleport into the Blind Spot
+  if (k.form === 'doppio') {
+    k.form = 'diavolo'; k.revealed = true;
+    game.remove(k.sq); game.put({ type: 'b', color: side }, k.sq);
+  }
+
+  k.eraseCd = isEpitaphCounter ? 0 : k.eraseMaxCd;
+  k.epitaphLock = null;
+  k.afterTimeEraseTurn = true;
+  pendingTimeErase = null;
+  kcActionMode = 'timeEraseTele';
+  BoardFX.play('timeErase');
+  if (isTwoPlayer && autoFlip) orientation = side;
+
+  historyLog.push('⏱️TimeErase!');
+  toast('⏱️ KING CRIMSON!', 'Time Erased! Click ANY empty square to teleport Diavolo into the Blind Spot!');
+  updateHistory(); updateAllUI();
+}
+
+function passTurnClean(side, tag) {
+  const opp = oppOf(side);
+  const parts = game.fen().split(' '); parts[1] = opp; parts[3] = '-';
+  if (opp === 'w') parts[5] = String(+parts[5] + 1);
+  safeLoad(game, parts.join(' '));
+  historyLog.push(tag);
+  afterHumanAction(side);
+}
+
+function toast(title, msg) {
+  const layer = document.getElementById('toast-layer');
+  layer.innerHTML = '<div class="fx-toast absolute top-1/2 left-1/2 bg-gray-950/95 border-2 border-purple-400 px-4 py-2 rounded-xl shadow-2xl text-center max-w-[90%]"><div class="toast-title text-xs font-extrabold text-amber-300 uppercase"></div><div class="toast-message text-[11px] font-semibold text-white mt-0.5"></div></div>';
+  layer.querySelector('.toast-title').textContent = title;
+  layer.querySelector('.toast-message').textContent = msg;
+}
+
+// 5. MINIMAX ENGINE
+const VALS = { p:100, n:320, b:330, r:500, q:900, k:20000 }, PTS = { p:1, n:3, b:3, r:5, q:9, k:0 };
+function evalBoard(ch) {
+  if (!hasKing(ch,'b') || isSideCheckmated(ch,'b')) return 99999;
+  if (!hasKing(ch,'w') || isSideCheckmated(ch,'w')) return -99999;
+  if (ch.in_checkmate()) return ch.turn()==='w' ? -99999 : 99999;
+  if (ch.in_draw() || ch.in_stalemate()) return 0;
+  let s = 0; const b = ch.board();
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) { const p=b[r][c]; if(p) s += (p.color==='w'?1:-1)*((VALS[p.type]||0)+(p.type==='k'?0:(3.5-Math.abs(3.5-r))*4+(3.5-Math.abs(3.5-c))*4)); }
+  return s;
+}
+function minimax(ch, d, a, b, max) {
+  if (d===0 || ch.game_over() || isSideCheckmated(ch, ch.turn())) return evalBoard(ch);
+  const moves = getLegalStdMoves(ch, ch.turn());
+  if (!moves.length) return (ch.in_check()||isKingCheckedCustom(ch,ch.turn())) ? (max?-99999:99999) : 0;
+  moves.sort((x,y)=>(y.captured?10:0)-(x.captured?10:0));
+  let best = max ? -Infinity : Infinity;
+  for (const mv of moves) {
+    ch.move(mv);
+    const v = minimax(ch, d-1, a, b, !max);
+    ch.undo();
+    if (max) { best=Math.max(best,v); a=Math.max(a,best); } else { best=Math.min(best,v); b=Math.min(b,best); }
+    if (b<=a) break;
+  }
+  return best;
+}
+function getRankedMoves(ch, d=2) {
+  const t = ch.turn(), max = t==='w', opp = oppOf(t), moves = getLegalStdMoves(ch, t), res = [];
+  for (const mv of moves) {
+    ch.move(mv);
+    const chk = ch.in_check(), mate = ch.in_checkmate();
+    let ev = minimax(ch, d-1, -Infinity, Infinity, !max);
+    ch.undo();
+    if (maho[opp]?.active && mv.to === maho[opp].sq && !getMahoThreat(ch, opp).lethal) ev += t==='b'?850:-850;
+    res.push({ move:mv, score:max?ev:-ev, ev, chk, mate });
+  }
+  return res.sort((a,b)=>b.score-a.score);
+}
+function pickElo(ranked, elo) {
+  if (ranked.length<=1 || elo>=2800) return { move:ranked[0].move };
+  const ratio = Math.max(0, Math.min(1, elo/2800)), maxI = Math.max(1, Math.floor((1-ratio)*ranked.length));
+  let i = 0; while (i < maxI-1 && Math.random() > ratio*0.85) i++;
+  return { move:ranked[i].move };
+}
+
+// 6. GAME FLOW & INTERACTION
+const isHumanTurn = () => isTwoPlayer ? true : game.turn() === playerColor;
+
+function resetGame() {
+  game = new Chess(); selectedSq = null; legalTargets = []; lastMove = null;
+  isBotThinking = false; isGameOver = false; historyLog = [];
+  gameEndingSpecial = null; clearVictoryAnimation(); BoardFX.clear();
+  botState = { elo:currentBot.elo, checks:0, fc:0, tc:0, pr:1, br:1, bl:0, ms:0, ptsLost:0, pc:0, sp:0, dist:0 };
+  resetSpecials();
+  orientation = isTwoPlayer ? 'w' : playerColor;
+  document.getElementById('modal').classList.add('hidden');
+  document.getElementById('modal').classList.remove('flex');
+  document.getElementById('bot-chat').textContent = isTwoPlayer ? '2-Player Pass & Play ready!' : currentBot.intro;
+  document.getElementById('move-history').innerHTML = '<div class="text-gray-500 italic">Game started.</div>';
+  updateAllUI();
+  if (!isTwoPlayer && playerColor === 'b' && !kcActionMode) triggerBotTurn();
+}
+
+function handleSquareClick(sq) {
+  if (isBotThinking || isGameOver) return;
+  const side = game.turn();
+
+  // Mode 1: Secret Doppio Pawn selection before first move
+  if (kcActionMode === 'pickIdentity') {
+    const picker = kc.w.active && !kc.w.picked ? 'w' : (isTwoPlayer && kc.b.active && !kc.b.picked ? 'b' : null);
+    if (picker) {
+      const p = game.get(sq);
+      if (p && p.color === picker && p.type === 'p') {
+        kc[picker].sq = sq; kc[picker].picked = true;
+        toast('🎭 SECRET IDENTITY LOCKED!', `${cName(picker)} hid Doppio on ${sq}!`);
+        if (isTwoPlayer && kc.b.active && !kc.b.picked) {
+          orientation = 'b';
+        } else {
+          kcActionMode = null;
+          if (isTwoPlayer) orientation = 'w';
+          if (!isTwoPlayer && playerColor === 'b') { updateAllUI(); triggerBotTurn(); return; }
+        }
+        updateAllUI();
+      }
+    }
+    return;
+  }
+
+  // Mode 2: Doppio friendly Pawn Swap
+  if (kcActionMode === 'swapPawn') {
+    const k = kc[side], p = game.get(sq);
+    if (p && p.color === side && p.type === 'p' && sq !== k.sq) {
+      BoardFX.play('swap', { from: k.sq, to: sq });
+      k.sq = sq; k.swapCd = 2; kcActionMode = null;
+      gameEndingSpecial = 'diavolo';
+      toast('📞 TURURURURU...', `Doppio swapped places to ${sq}!`);
+      passTurnClean(side, `📞Swap→${sq}`);
+    } else {
+      kcActionMode = null; updateAllUI();
+    }
+    return;
+  }
+
+  // Mode 3: Epitaph opponent move declaration (in 2P)
+  if (kcActionMode === 'epitaphPiece') {
+    const opp = oppOf(side);
+    if (!epitaphChosenFrom) {
+      const p = game.get(sq);
+      if (p && p.color === opp) { epitaphChosenFrom = sq; updateAllUI(); }
+    } else {
+      kc[side].epitaphLock = { from: epitaphChosenFrom, to: sq };
+      kc[side].epitaphCd = 2;
+      BoardFX.play('epitaph', kc[side].epitaphLock);
+      kcActionMode = null; epitaphChosenFrom = null;
+      toast('👁️ FATE LOCKED!', `${cName(opp)} must move ${kc[side].epitaphLock.from} → ${sq}!`);
+      updateAllUI();
+    }
+    return;
+  }
+
+  // Mode 4: Time Erase Blind Spot Teleport
+  if (kcActionMode === 'timeEraseTele') {
+    const k = kc[side];
+    if (!game.get(sq)) {
+      BoardFX.play('blindSpot', { from: k.sq, to: sq });
+      game.remove(k.sq);
+      game.put({ type: 'b', color: side }, sq);
+      k.sq = sq; kcActionMode = null;
+      toast('👁️ BLIND SPOT!', `Diavolo materialized on ${sq}! Now make your follow-up move!`);
+      updateAllUI();
+    }
+    return;
+  }
+
+  if (!isHumanTurn()) return;
+  const g = gojo[side], m = maho[side], k = kc[side];
+
+  if (g?.aimingPurple) {
+    const ray = getHollowPurpleDirs(game, side).find(r => r.line.includes(sq));
+    if (ray) { fireHollowPurple(ray, side); return; }
+    g.aimingPurple = false; updateAllUI(); return;
+  }
+
+  const chosen = legalTargets.find(mv => mv.to === sq);
+  if (chosen) { executeMove(chosen, side); return; }
+
+  if (m?.active && m.sq === sq) { selectedSq = sq; legalTargets = getMahoragaMoves(game, side); renderBoard(); return; }
+  if (k?.active && k.sq === sq && k.form === 'diavolo') { selectedSq = sq; legalTargets = getDiavoloMoves(game, side); renderBoard(); return; }
+
+  const p = game.get(sq);
+  if (p && p.color === side) { selectedSq = sq; legalTargets = getLegalStdMoves(game, side, sq); }
+  else { selectedSq = null; legalTargets = []; }
+  renderBoard();
+}
+
+function executeMove(mv, side) {
+  const opp = oppOf(side), myMaho = maho[side], oppMaho = maho[opp], myGojo = gojo[side], oppGojo = gojo[opp], myKc = kc[side], oppKc = kc[opp];
+  const preFen = game.fen();
+  const mahoThreatBefore = myMaho?.active && myMaho.sq && getEnemyAttackers(game, myMaho.sq, opp);
+  gameEndingSpecial = null;
+
+  // Clear Epitaph lock once opponent executes their locked move
+  if (oppKc?.epitaphLock) oppKc.epitaphLock = null;
+
+  // 1. Disguised Doppio ambush passive: "No One Shall Know My Identity"
+  if (oppKc?.active && oppKc.sq === mv.to && oppKc.form === 'doppio' && !oppKc.revealed) {
+    oppKc.form = 'diavolo'; oppKc.revealed = true;
+    game.remove(oppKc.sq);
+    game.put({ type: 'b', color: opp }, oppKc.sq);
+    const parts = game.fen().split(' '); parts[1] = opp; parts[3] = '-';
+    if (opp === 'w') parts[5] = String(+parts[5] + 1);
+    safeLoad(game, parts.join(' '));
+    lastMove = { from: mv.from, to: mv.to }; selectedSq = null; legalTargets = [];
+    historyLog.push(`🎭Ambush@${oppKc.sq}!`); BoardFX.play('ambush', { sq: oppKc.sq });
+    toast('👹 NO ONE SHALL KNOW MY IDENTITY!', `Doppio revealed himself as Diavolo on ${oppKc.sq} and repelled the attack!`);
+    afterHumanAction(side);
+    return;
+  }
+
+  // 2. Mahoraga single-strike adaptation in 2P
+  if (isTwoPlayer && oppMaho?.active && oppMaho.sq === mv.to && !mv.isDiavolo) {
+    const threat = getMahoThreat(game, opp), atk = mv.isMaho ? 'q' : mv.piece;
+    if (!threat.lethal && !oppMaho.adapted.has(atk) && oppMaho.charges > 0) {
+      oppMaho.charges--; oppMaho.adapted.add(atk);
+      const parts = game.fen().split(' '); parts[1] = opp; parts[3] = '-';
+      safeLoad(game, parts.join(' '));
+      lastMove = { from: mv.from, to: mv.to }; selectedSq = null; legalTargets = [];
+      historyLog.push(`(${TNAMES[atk]}→☸️)`); BoardFX.play('adapt', { sq: oppMaho.sq, piece: atk });
+      toast('☸️ Dharma Wheel Turned!', `${cName(opp)}'s Mahoraga adapted to ${TNAMES[atk]}!`);
+      afterHumanAction(side);
+      return;
+    }
+  }
+
+  if (!isTwoPlayer && !mv.isMaho && !mv.isDiavolo && (currentBot.id==='mirrorfish'||currentBot.id==='tony')) {
+    const ranked = getRankedMoves(game, 2), idx = ranked.findIndex(x => x.move.from===mv.from && x.move.to===mv.to);
+    botState.pr = idx >= 0 ? idx + 1 : 1;
+    if (currentBot.id === 'tony' && botState.pr > 1) botState.elo = Math.min(3600, botState.elo + 200);
+  }
+
+  const endingSpecial = getMoveSpecial(mv, side);
+  const exec = mv.isMaho ? applyCustomPieceMove(game, mv, side, 'q', 'M')
+             : mv.isDiavolo ? applyCustomPieceMove(game, mv, side, 'b', 'KC')
+             : game.move({ from: mv.from, to: mv.to, promotion: 'q' });
+  if (!exec) return;
+  gameEndingSpecial = endingSpecial;
+
+  // Track moving piece positions (Gojo + queenside castling, Doppio/Diavolo + promotion)
+  if (myGojo?.active) {
+    if (myGojo.sq === mv.from) myGojo.sq = mv.to;
+    else if (exec.flags?.includes('q') && myGojo.sq === (side==='w'?'a1':'a8')) myGojo.sq = side==='w'?'d1':'d8';
+  }
+  if (myKc?.active && myKc.sq === mv.from) {
+    myKc.sq = mv.to;
+    // Disguised Doppio reaching 8th rank transforms into Diavolo & permanently lowers Time Erase cooldown to 2!
+    if (myKc.form === 'doppio' && (mv.to[1] === '8' || mv.to[1] === '1')) {
+      myKc.form = 'diavolo'; myKc.revealed = true; myKc.eraseMaxCd = 2; BoardFX.play('ascend', { sq: mv.to });
+      game.remove(mv.to); game.put({ type: 'b', color: side }, mv.to);
+      toast('👑 BOSS ASCENSION!', 'Doppio promoted into Diavolo! Time Erase cooldown permanently reduced to 2 turns!');
+    }
+  }
+
+  if (oppGojo?.active && oppGojo.sq === mv.to) { oppGojo.active = false; oppGojo.sq = null; }
+  if (oppMaho?.active && oppMaho.sq === mv.to) { oppMaho.active = false; oppMaho.sq = null; }
+  if (oppKc?.active && oppKc.sq === mv.to) { oppKc.active = false; oppKc.sq = null; }
+
+  // Record Time Erase window if `opp` has active Diavolo/Doppio and `side` just moved
+  if (oppKc?.active && (oppKc.eraseCd === 0 || oppKc.epitaphLock)) {
+    pendingTimeErase = { victimColor: opp, preFen, oppMove: { from: mv.from, to: mv.to } };
+  } else {
+    pendingTimeErase = null;
+  }
+
+  lastMove = exec; selectedSq = null; legalTargets = [];
+  if (exec.captured && mv.isMaho) BoardFX.play('slash', { sq: mv.to });
+  if (exec.captured && mv.isDiavolo) BoardFX.play('donut', { sq: mv.to });
+  if (window.SFX && !(exec.captured && (mv.isMaho || mv.isDiavolo))) SFX.play(exec.captured ? 'capture' : 'move');
+  historyLog.push(exec.san);
+
+  if (!hasKing(game, opp) || exec.captured === 'k') {
+    isGameOver = true; updateHistory(); updateAllUI();
+    showModal('🏆', `${cName(side)} Wins!`, `${cName(opp)}'s King was eliminated!`);
+    return;
+  }
+
+  if (myMaho?.active && !mv.isMaho && mahoThreatBefore?.length) {
+    const still = getEnemyAttackers(game, myMaho.sq, opp).find(a => !myMaho.adapted.has(a.type));
+    if (still && myMaho.charges > 0) {
+      myMaho.charges--; myMaho.adapted.add(still.type); BoardFX.play('adapt', { sq: myMaho.sq, piece: still.type });
+      toast('☸️ Dharma Wheel Turned!', `Adapted to ${TNAMES[still.type]}!`);
+    }
+  }
+
+  if (!isTwoPlayer) {
+    if (currentBot.id==='panicfish' && (game.in_check()||isKingCheckedCustom(game,opp))) { botState.checks++; botState.elo=Math.max(0,botState.elo-300); }
+    if (currentBot.id==='pointlossfish' && exec.captured) { const pts=PTS[exec.captured]||1; botState.ptsLost+=pts; botState.elo=Math.max(0,botState.elo-pts*100); }
+    if (currentBot.id==='capturetoggle' && exec.captured) botState.elo = botState.elo===3600?250:3600;
+  }
+
+  afterHumanAction(side);
+}
+
+function afterHumanAction(side) {
+  const opp = oppOf(side);
+  if (gojo[side]?.purpleCd > 0) gojo[side].purpleCd--;
+  if (gojo[opp]?.voidTurns > 0) { gojo[opp].voidTurns--; if (!gojo[opp].voidTurns) gojo[opp].voidCenter = null; }
+
+  if (kc[side]?.active) {
+    if (kc[side].switchCd > 0) kc[side].switchCd--;
+    if (kc[side].swapCd > 0) kc[side].swapCd--;
+    if (kc[side].epitaphCd > 0) kc[side].epitaphCd--;
+    if (kc[side].eraseCd > 0) kc[side].eraseCd--;
+    kc[side].afterTimeEraseTurn = false;
+  }
+  if (kc[opp]?.active && kc[opp].donutSafeTurns > 0) kc[opp].donutSafeTurns--;
+
+  // Check Epitaph forced pass if opponent's locked move became illegal
+  if (kc[side]?.epitaphLock && getLegalStdMoves(game, opp).length === 0) {
+    toast('👁️ EPITAPH PARADOX!', `${cName(opp)}'s fated move became illegal — turn skipped!`);
+    kc[side].epitaphLock = null;
+    const parts = game.fen().split(' '); parts[1] = side; parts[3] = '-';
+    safeLoad(game, parts.join(' '));
+    historyLog.push('(Pass)');
+  }
+
+  if (isTwoPlayer && autoFlip && !isGameOver) orientation = game.turn();
+  updateHistory(); updateAllUI();
+  if (checkGameOver()) return;
+  if (!isTwoPlayer && game.turn() !== playerColor) triggerBotTurn();
+}
+
+function triggerBotTurn() {
+  const botColor = oppOf(playerColor), pMaho = maho[playerColor], pGojo = gojo[playerColor], pKc = kc[playerColor];
+  const preFen = game.fen();
+  isBotThinking = true;
+  document.getElementById('thinking').classList.remove('hidden');
+  document.getElementById('thinking').classList.add('flex');
+  updateHUD();
+
+  setTimeout(() => {
+    gameEndingSpecial = null;
+    const ranked = getRankedMoves(game, 2);
+    if (ranked.length) {
+      const mv = currentBot.choose(game, ranked, botState).move;
+      if (pKc?.epitaphLock) pKc.epitaphLock = null;
+
+      // Disguised Doppio ambush against Bot!
+      if (pKc?.active && pKc.sq === mv.to && pKc.form === 'doppio' && !pKc.revealed) {
+        pKc.form = 'diavolo'; pKc.revealed = true;
+        game.remove(pKc.sq); game.put({ type: 'b', color: playerColor }, pKc.sq);
+        const parts = game.fen().split(' '); parts[1] = playerColor; parts[3] = '-';
+        safeLoad(game, parts.join(' '));
+        lastMove = { from: mv.from, to: mv.to }; historyLog.push(`🎭Ambush!`); BoardFX.play('ambush', { sq: pKc.sq });
+        toast('👹 NO ONE SHALL KNOW MY IDENTITY!', 'Doppio transformed into Diavolo and repelled the bot!');
+      } else if (pMaho?.active && mv.to === pMaho.sq && !getMahoThreat(game, playerColor).lethal) {
+        pMaho.charges--; pMaho.adapted.add(mv.piece);
+        const parts = game.fen().split(' '); parts[1] = playerColor; parts[3] = '-';
+        safeLoad(game, parts.join(' '));
+        lastMove = { from: mv.from, to: mv.to }; historyLog.push(`(${TNAMES[mv.piece]}→☸️)`); BoardFX.play('adapt', { sq: pMaho.sq, piece: mv.piece });
+        toast('☸️ Dharma Wheel Turned!', `Adapted to ${TNAMES[mv.piece]}!`);
+      } else {
+        gameEndingSpecial = getMoveSpecial(mv, botColor);
+        if (pGojo?.active && pGojo.sq === mv.to) { pGojo.active = false; pGojo.sq = null; }
+        if (pKc?.active && pKc.sq === mv.to) { pKc.active = false; pKc.sq = null; }
+        const exec = game.move(mv);
+        if (window.SFX && exec) SFX.play(exec.captured ? 'capture' : 'move');
+        lastMove = exec; historyLog.push(exec.san);
+        if (pKc?.active && (pKc.eraseCd === 0 || pKc.epitaphLock)) {
+          pendingTimeErase = { victimColor: playerColor, preFen, oppMove: { from: mv.from, to: mv.to } };
+        } else pendingTimeErase = null;
+      }
+    }
+    if (pGojo?.voidTurns > 0) { pGojo.voidTurns--; if (!pGojo.voidTurns) pGojo.voidCenter = null; }
+    if (pKc?.donutSafeTurns > 0) pKc.donutSafeTurns--;
+
+    isBotThinking = false;
+    document.getElementById('thinking').classList.add('hidden');
+    document.getElementById('thinking').classList.remove('flex');
+    updateHistory(); updateAllUI(); checkGameOver();
+  }, 250);
+}
+
+// 7. UI UPDATES & BOARD RENDERING
+function updateAllUI() { updatePanels(); updateEvalBar(); updateHUD(); renderBoard(); }
+
+function updatePanels() {
+  const side = isTwoPlayer ? game.turn() : playerColor;
+  document.getElementById('btn-mode').textContent = isTwoPlayer ? '👥 2-Player' : '🤖 vs Bot';
+  document.getElementById('btn-autoflip').classList.toggle('hidden', !isTwoPlayer);
+  document.getElementById('btn-autoflip').textContent = `🔄 Auto-Flip: ${autoFlip ? 'ON' : 'OFF'}`;
+  document.getElementById('bot-roster-box').classList.toggle('hidden', isTwoPlayer);
+  document.getElementById('pvp-setup-box').classList.toggle('hidden', !isTwoPlayer);
+
+  document.getElementById('btn-maho').textContent = `☸️ ${isTwoPlayer?cName(side)+' ':''}Mahoraga: ${cfg[side].maho?'ON':'OFF'}`;
+  document.getElementById('btn-gojo').textContent = `🤞 ${isTwoPlayer?cName(side)+' ':''}Gojo: ${cfg[side].gojo?'ON':'OFF'}`;
+  document.getElementById('btn-kc').textContent = `🎭 ${isTwoPlayer?cName(side)+' ':''}Doppio: ${cfg[side].kc?'ON':'OFF'}`;
+  ['maho','gojo','kc'].forEach(k => document.getElementById(`btn-${k}`).classList.toggle('is-on', cfg[side][k]));
+  document.getElementById('btn-autoflip').classList.toggle('is-on', autoFlip);
+
+  if (isTwoPlayer) {
+    ['w','b'].forEach(c => {
+      document.getElementById(`pvp-${c}-maho`).textContent = `☸️ ${cfg[c].maho?'ON':'OFF'}`;
+      document.getElementById(`pvp-${c}-gojo`).textContent = `🤞 ${cfg[c].gojo?'ON':'OFF'}`;
+      document.getElementById(`pvp-${c}-kc`).textContent = `🎭 ${cfg[c].kc?'ON':'OFF'}`;
+      ['maho','gojo','kc'].forEach(k => document.getElementById(`pvp-${c}-${k}`).classList.toggle('is-on', cfg[c][k]));
+    });
+  }
+
+  // Doppio/Diavolo Panel
+  const k = kc[side], showKc = Boolean(k?.active || cfg[side].kc);
+  document.getElementById('kc-panel').classList.toggle('hidden', !showKc);
+  if (showKc) {
+    const isDopp = k.form === 'doppio';
+    document.getElementById('kc-title').textContent = `🎭 ${cName(side)}: ${isDopp ? 'Vinegar Doppio' : 'Diavolo & King Crimson'}`;
+    document.getElementById('kc-badge').textContent = !k.active ? 'Eliminated' : (isDopp ? (k.revealed ? 'Doppio (Exposed)' : `Disguised @ ${k.privacyHidden?'??':k.sq}`) : `Diavolo @ ${k.sq}`);
+    document.getElementById('kc-hide-box').classList.toggle('hidden', !(isTwoPlayer && k.active && isDopp && !k.revealed));
+    document.getElementById('btn-kc-privacy').textContent = k.privacyHidden ? '👁️ Reveal Secret Square to Self' : '🙈 Hide Secret Square (Pass Device)';
+
+    const canAct = k.active && !isBotThinking && !isGameOver && isHumanTurn();
+    document.getElementById('btn-kc-switch').disabled = !canAct || k.switchCd > 0;
+    document.getElementById('btn-kc-swap').disabled = !canAct || !isDopp || k.swapCd > 0;
+    document.getElementById('btn-kc-epitaph').disabled = !canAct || k.epitaphCd > 0;
+    const canErase = Boolean(pendingTimeErase && pendingTimeErase.victimColor === side && !isBotThinking && !isGameOver);
+    document.getElementById('btn-kc-erase').disabled = !canErase;
+
+    document.getElementById('kc-cd1').textContent = `Switch: ${k.switchCd} | Swap: ${k.swapCd}`;
+    document.getElementById('kc-cd2').textContent = `Epitaph: ${k.epitaphCd} | Erase: ${k.eraseCd}/${k.eraseMaxCd}`;
+
+    const banner = document.getElementById('kc-action-banner');
+    if (kcActionMode === 'pickIdentity') { banner.textContent = 'Click one of your 8 Pawns to secretly assign Doppio!'; banner.classList.remove('hidden'); }
+    else if (kcActionMode === 'swapPawn') { banner.textContent = 'Click any friendly Pawn to swap places with Doppio!'; banner.classList.remove('hidden'); }
+    else if (kcActionMode === 'epitaphPiece') { banner.textContent = epitaphChosenFrom ? `Selected ${epitaphChosenFrom} — now click its destination square!` : `${cName(oppOf(side))}: Click the piece you will move next turn!`; banner.classList.remove('hidden'); }
+    else if (kcActionMode === 'timeEraseTele') { banner.textContent = '⏱️ TIME ERASED! Click ANY empty square to teleport Diavolo!'; banner.classList.remove('hidden'); }
+    else if (canErase) { banner.textContent = '⚡ Opponent just moved! Click Time Erase to void their capture/check!'; banner.classList.remove('hidden'); }
+    else banner.classList.add('hidden');
+  }
+
+  // Gojo Panel
+  const g = gojo[side], showGojo = Boolean(g?.active || cfg[side].gojo);
+  document.getElementById('gojo-panel').classList.toggle('hidden', !showGojo);
+  if (showGojo) {
+    document.getElementById('gojo-badge').textContent = g.active ? `On ${g.sq}` : 'Captured';
+    document.getElementById('hp-cd').textContent = g.purpleCd > 0 ? `Purple: ${g.purpleCd}t` : 'Purple: Ready';
+    document.getElementById('uv-cd').textContent = g.voidUsed ? 'Void: Used' : 'Void: 1/1';
+    const can = g.active && !isBotThinking && !isGameOver && isHumanTurn();
+    document.getElementById('btn-hp').disabled = !can || g.purpleCd > 0 || !getHollowPurpleDirs(game, side).length;
+    document.getElementById('btn-uv').disabled = !can || g.voidUsed;
+    document.getElementById('hp-banner').classList.toggle('hidden', !g.aimingPurple);
+  }
+
+  // Mahoraga Panel
+  const m = maho[side], showMaho = Boolean(m?.active || cfg[side].maho);
+  document.getElementById('maho-panel').classList.toggle('hidden', !showMaho);
+  if (showMaho) {
+    document.getElementById('maho-charges').textContent = m.active ? `${m.charges} / 8` : 'Shattered';
+    document.getElementById('maho-adapts').innerHTML = m.adapted.size ? Array.from(m.adapted).map(t => `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 font-mono text-[10px]">🛡️${TNAMES[t]}</span>`).join('') : '<span class="text-[10px] text-gray-500">No adaptations</span>';
+  }
+}
+
+function updateHUD() {
+  const btnSide = document.getElementById('btn-side'), btnResign = document.getElementById('btn-resign');
+  if (isTwoPlayer) {
+    const top = orientation==='w'?'b':'w';
+    document.getElementById('bot-avatar').textContent = top==='w'?'⬜':'⬛';
+    document.getElementById('bot-name').textContent = top==='w'?'Player 1 (White)':'Player 2 (Black)';
+    document.getElementById('bot-elo').textContent = [cfg[top].maho?'☸️':'',cfg[top].gojo?'🤞':'',cfg[top].kc?'🎭':''].filter(Boolean).join(' ')||'Standard';
+    document.getElementById('bot-status').textContent = isGameOver ? 'Game Over' : (game.turn()===top?'● Active Turn':'Waiting');
+    document.getElementById('bottom-badge').textContent = orientation==='w'?'P1':'P2';
+    document.getElementById('bottom-name').textContent = orientation==='w'?'Player 1':'Player 2';
+    document.getElementById('side-label').textContent = cName(orientation);
+    btnSide.classList.add('hidden'); btnResign.classList.remove('hidden'); btnResign.disabled = isGameOver;
+    btnResign.textContent = `🏳️ Resign (${cName(game.turn())})`;
+    document.getElementById('rule-header').textContent = '2-Player Pass & Play';
+    document.getElementById('rule-title').textContent = `${cName(game.turn())}'s Turn`;
+    document.getElementById('rule-desc').textContent = 'Auto-flips board each turn. Both players can equip Mahoraga, Gojo, or Doppio/Diavolo!';
+    document.getElementById('rule-stat').textContent = `Auto-Flip: ${autoFlip?'ON':'OFF'}`;
+  } else {
+    btnSide.classList.remove('hidden'); btnResign.classList.add('hidden');
+    document.getElementById('bot-avatar').textContent = currentBot.avatar;
+    document.getElementById('bot-name').textContent = currentBot.name;
+    document.getElementById('bot-elo').textContent = `${botState.elo} ELO`;
+    document.getElementById('bot-status').textContent = isGameOver ? 'Game Over' : (isBotThinking ? 'Thinking...' : 'Your turn');
+    document.getElementById('bottom-badge').textContent = 'YOU';
+    document.getElementById('bottom-name').textContent = 'Challenger';
+    document.getElementById('side-label').textContent = cName(playerColor);
+    btnSide.textContent = playerColor==='w'?'Play as Black':'Play as White';
+    document.getElementById('rule-header').textContent = 'Active Variant Twist';
+    document.getElementById('rule-title').textContent = currentBot.name;
+    document.getElementById('rule-desc').textContent = currentBot.desc;
+    document.getElementById('rule-stat').textContent = currentBot.stat(botState);
+  }
+}
+
+function renderBoard() {
+  const boardEl = document.getElementById('board'); boardEl.innerHTML = '';
+  const b = game.board(), files = ['a','b','c','d','e','f','g','h'], ranks = ['8','7','6','5','4','3','2','1'];
+  const rows = orientation==='w'?[0,1,2,3,4,5,6,7]:[7,6,5,4,3,2,1,0], cols = orientation==='w'?[0,1,2,3,4,5,6,7]:[7,6,5,4,3,2,1,0];
+
+  let checkSq = null;
+  if (!isGameOver && hasKing(game,'w') && hasKing(game,'b')) {
+    const tc = game.turn();
+    if (game.in_check() || isKingCheckedCustom(game, tc)) {
+      for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (b[r][c]?.type==='k' && b[r][c]?.color===tc) checkSq = files[c]+ranks[r];
+    }
+  }
+
+  if (checkSq && window.SFX && game.fen() !== lastCheckKey) { lastCheckKey = game.fen(); SFX.play('check'); }
+  const activeSide = isTwoPlayer ? game.turn() : playerColor;
+  const epiLock = ['w','b'].map(col => kc[col]?.active && kc[col].epitaphLock).find(Boolean);
+  const purpleSet = new Set();
+  if (gojo[activeSide]?.aimingPurple) getHollowPurpleDirs(game, activeSide).forEach(r => r.line.forEach(s => purpleSet.add(s)));
+
+  rows.forEach((r, vr) => cols.forEach((c, vc) => {
+    const sq = files[c]+ranks[r], light = (r+c)%2===0, p = b[r][c];
+    const mOwner = ['w','b'].find(col => maho[col]?.active && maho[col].sq===sq);
+    const gOwner = ['w','b'].find(col => gojo[col]?.active && gojo[col].sq===sq);
+    const dOwner = ['w','b'].find(col => kc[col]?.active && kc[col].sq===sq && kc[col].form==='diavolo');
+    const doppOwner = ['w','b'].find(col => kc[col]?.active && kc[col].sq===sq && kc[col].form==='doppio');
+
+    const div = document.createElement('div');
+    div.className = `square relative flex items-center justify-center cursor-pointer ${light?'sq-l':'sq-d'}`;
+    if (selectedSq===sq) div.classList.add('sq-sel');
+    if (lastMove && (lastMove.from===sq||lastMove.to===sq)) div.classList.add('sq-last');
+    if (checkSq===sq) div.classList.add('sq-chk');
+    if (isAnyVoid(sq)) div.classList.add('sq-void');
+    if (purpleSet.has(sq)) div.classList.add('sq-target');
+    if (kcActionMode==='swapPawn' && p?.color===activeSide && p?.type==='p' && sq!==kc[activeSide]?.sq) div.classList.add('sq-swap');
+    if (kcActionMode==='timeEraseTele' && !p) div.classList.add('sq-target');
+    if (mOwner) div.classList.add(getMahoThreat(game, mOwner).lethal ? 'sq-maho-danger' : 'sq-maho');
+    if (gOwner) div.classList.add('sq-gojo');
+    if (dOwner) div.classList.add('sq-diavolo');
+    if (epiLock && (sq === epiLock.from || sq === epiLock.to)) div.classList.add('sq-epitaph', sq === epiLock.to ? 'epi-to' : 'epi-from');
+
+    if (vc===0) div.insertAdjacentHTML('beforeend', `<span class="absolute top-0.5 left-1 text-[10px] font-bold pointer-events-none ${light ? 'text-purple-900/70' : 'text-purple-100/80'}">${ranks[r]}</span>`);
+    if (vr===7) div.insertAdjacentHTML('beforeend', `<span class="absolute bottom-0.5 right-1 text-[10px] font-bold pointer-events-none ${light ? 'text-purple-900/70' : 'text-purple-100/80'}">${files[c]}</span>`);
+
+    if (mOwner) { div.insertAdjacentHTML('beforeend', getMahoSvg(mOwner, 8 - maho[mOwner].charges)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-amber-500 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">${maho[mOwner].charges}☸</span>`); }
+    else if (gOwner) { div.insertAdjacentHTML('beforeend', getGojoSvg(gOwner)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-sky-400 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">∞</span>`); }
+    else if (dOwner) { div.insertAdjacentHTML('beforeend', getDiavoloSvg(dOwner)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-rose-500 text-white font-mono font-extrabold text-[9px] px-1 rounded">KC</span>`); }
+    else if (p) {
+      div.insertAdjacentHTML('beforeend', getPieceSvg(p.color, p.type));
+      // Show subtle secret Doppio badge ONLY to the owning side when not privacy-hidden
+      if (doppOwner && !kc[doppOwner].privacyHidden && (!isTwoPlayer || game.turn()===doppOwner || kcActionMode==='pickIdentity')) {
+        div.insertAdjacentHTML('beforeend', `<span class="piece-badge absolute top-0.5 right-0.5 bg-rose-600/90 text-white font-mono font-bold text-[8px] px-1 rounded">🎭</span>`);
+      }
+    }
+
+    const t = legalTargets.find(x => x.to===sq);
+    if (t) div.insertAdjacentHTML('beforeend', `<div class="${t.captured?'cap-ring':'dot'} absolute"></div>`);
+    div.onclick = () => handleSquareClick(sq);
+    boardEl.appendChild(div);
+  }));
+}
+
+function updateEvalBar() {
+  const cp = evalBoard(game), pawns = cp/100;
+  const mate = !hasKing(game,'b')||!hasKing(game,'w')||game.in_checkmate()||isSideCheckmated(game,'b')||isSideCheckmated(game,'w');
+  let pct = 50, lbl = '0.0';
+  if (mate) { const w = !hasKing(game,'b')||(game.in_checkmate()&&game.turn()==='b')||isSideCheckmated(game,'b'); pct = w?100:0; lbl = 'M0'; }
+  else { lbl = Math.abs(pawns)>=10?Math.abs(pawns).toFixed(0):Math.abs(pawns).toFixed(1); pct = Math.max(5,Math.min(95,(1/(1+Math.exp(-0.004*cp)))*100)); }
+  document.getElementById('eval-badge').textContent = `Eval: ${mate?(pct===100?'+M0':'-M0'):(pawns>0?'+':'')+pawns.toFixed(1)}`;
+  document.getElementById('eval-white').style.height = `${pct}%`;
+  const fl = orientation==='b'; document.getElementById('eval-bar').classList.toggle('flipped', fl);
+  document.getElementById('eval-bottom').textContent = (!fl===(cp>=0)) ? lbl : '';
+  document.getElementById('eval-top').textContent = (!fl!==(cp>=0)) ? lbl : '';
+}
+
+function updateHistory() {
+  const el = document.getElementById('move-history'); if (!historyLog.length) return;
+  let h = ''; for (let i=0;i<historyLog.length;i+=2) h += `<div class="grid grid-cols-12 px-1"><span class="col-span-3 text-gray-500">${Math.floor(i/2)+1}.</span><span class="col-span-4 text-white truncate">${historyLog[i]||''}</span><span class="col-span-5 text-purple-300 truncate">${historyLog[i+1]||''}</span></div>`;
+  el.innerHTML = h; el.scrollTop = el.scrollHeight;
+}
+
+// ===================================================================
+// 9. VICTORY FX ENGINE
+// One master clock drives the canvas, the win-card reveal, the flash and
+// the camera shake, so the final explosion, the win screen and the
+// screenshake all land on the very same frame (t === fx.B).
+// ===================================================================
+function clearVictoryAnimation() { Victory.clear(); }
+
+const Victory = (() => {
+  const TAU = Math.PI * 2;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const lin = (a, b, v) => clamp((v - a) / (b - a));
+  const sstep = (a, b, v) => { const t = lin(a, b, v); return t * t * (3 - 2 * t); };
+  const eOut = t => 1 - Math.pow(1 - clamp(t), 3);
+  const eIn = t => { t = clamp(t); return t * t * t; };
+  const eInOut = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  const eBack = t => { t = clamp(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+  const rngFor = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  const mk = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const win = (t, a, b, fi = .2, fo = .22) => sstep(a, a + fi, t) * (1 - sstep(b - fo, b, t));
+  const el = id => document.getElementById(id);
+
+  // ---------- drawing helpers ----------
+  const sprites = new Map();
+  function sprite(rgb, core = 1) {
+    const key = rgb + '|' + core;
+    let s = sprites.get(key); if (s) return s;
+    s = document.createElement('canvas'); s.width = s.height = 128;
+    const x = s.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, `rgba(255,255,255,${core})`);
+    g.addColorStop(.16, `rgba(${rgb},.95)`);
+    g.addColorStop(.5, `rgba(${rgb},.28)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    sprites.set(key, s); return s;
+  }
+  function glow(c, x, y, r, rgb, a = 1, core = 1) {
+    if (a <= .004 || r <= .5) return;
+    c.globalAlpha = Math.min(1, a); c.drawImage(sprite(rgb, core), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1;
+  }
+  function ring(c, x, y, r, w, rgb, a) {
+    if (a <= .004 || r <= .5) return;
+    c.globalAlpha = Math.min(1, a); c.lineWidth = Math.max(.5, w); c.strokeStyle = `rgb(${rgb})`;
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.globalAlpha = 1;
+  }
+  function seg(c, x0, y0, x1, y1, w, rgb, a) {
+    if (a <= .004) return;
+    c.globalAlpha = Math.min(1, a); c.lineWidth = w; c.strokeStyle = `rgb(${rgb})`;
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.globalAlpha = 1;
+  }
+  function vignette(c, S, a, rgb = '0,0,0') {
+    if (a <= .004) return;
+    const g = c.createRadialGradient(S.cx, S.cy, S.u * .22, S.cx, S.cy, Math.hypot(S.W, S.H) * .62);
+    g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},${a})`);
+    c.fillStyle = g; c.fillRect(-60, -60, S.W + 120, S.H + 120);
+  }
+  function wash(c, S, rgb, a) { if (a > .004) { c.globalAlpha = a; c.fillStyle = `rgb(${rgb})`; c.fillRect(-60, -60, S.W + 120, S.H + 120); c.globalAlpha = 1; } }
+  function fan(c, x, y, inner, outer, count, rot, half, rgb, a) {
+    if (a <= .004) return;
+    c.globalAlpha = a; c.fillStyle = `rgb(${rgb})`; c.beginPath();
+    for (let i = 0; i < count; i++) {
+      const an = rot + i * TAU / count, ca = Math.cos(an - half), sa = Math.sin(an - half), cb = Math.cos(an + half), sb = Math.sin(an + half), cm = Math.cos(an), sm = Math.sin(an);
+      c.moveTo(x + ca * inner, y + sa * inner); c.lineTo(x + cm * outer, y + sm * outer); c.lineTo(x + cb * inner, y + sb * inner);
+    }
+    c.fill(); c.globalAlpha = 1;
+  }
+  function slashPts(sl, head, tail, n = 40) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const s = lerp(tail, head, i / n), m = 1 - s;
+      const x = m * m * sl.p0[0] + 2 * m * s * sl.c[0] + s * s * sl.p1[0], y = m * m * sl.p0[1] + 2 * m * s * sl.c[1] + s * s * sl.p1[1];
+      const tx = 2 * m * (sl.c[0] - sl.p0[0]) + 2 * s * (sl.p1[0] - sl.c[0]), ty = 2 * m * (sl.c[1] - sl.p0[1]) + 2 * s * (sl.p1[1] - sl.c[1]);
+      const l = Math.hypot(tx, ty) || 1;
+      pts.push([x, y, -ty / l, tx / l, Math.pow(Math.sin(Math.PI * i / n), .7)]);
+    }
+    return pts;
+  }
+  function drawSlash(c, sl, head, tail, w, a, outer, core) {
+    if (head - tail < .01 || a <= .004 || w <= .3) return;
+    const pts = slashPts(sl, head, tail), n = pts.length - 1;
+    for (const [m, al, col] of [[3.4, .10, outer], [1.8, .3, outer], [1, 1, core]]) {
+      c.beginPath();
+      pts.forEach(([x, y, nx, ny, k], i) => { const o = w * m * k * .5; i ? c.lineTo(x + nx * o, y + ny * o) : c.moveTo(x + nx * o, y + ny * o); });
+      for (let i = n; i >= 0; i--) { const [x, y, nx, ny, k] = pts[i], o = w * m * k * .5; c.lineTo(x - nx * o, y - ny * o); }
+      c.closePath(); c.globalAlpha = Math.min(1, al * a); c.fillStyle = `rgb(${col})`; c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  // beams / sparks shared by the three finales
+  function sparkBurst(c, S, list, tb, life, reach, rgbs, gravity = 0) {
+    for (const p of list) {
+      const k = tb / life; if (k <= 0 || k >= 1) continue;
+      const d = reach * p.sp * eOut(k), d0 = reach * p.sp * eOut(Math.max(0, k - .04));
+      const gy = gravity * k * k * S.u;
+      const x1 = S.cx + Math.cos(p.a) * d, y1 = S.cy + Math.sin(p.a) * d + gy, x0 = S.cx + Math.cos(p.a) * d0, y0 = S.cy + Math.sin(p.a) * d0 + gy;
+      seg(c, x0, y0, x1, y1, p.sz * (1 - k * .6), rgbs[p.c % rgbs.length], Math.pow(1 - k, 1.3));
+    }
+  }
+  function floaters(c, S, list, t, tb, rgb, dur, a0) {
+    if (tb < 0 || tb > dur) return;
+    const f = (1 - tb / dur) * a0;
+    for (const e of list) {
+      const x = e.x * S.W + Math.sin(t * .9 + e.ph) * S.u * .02, y = ((e.y - tb * e.sp * 1.6 + 1) % 1) * S.H;
+      glow(c, x, y, e.s * 5, rgb, f * (.5 + .5 * Math.sin(t * 4 + e.ph)), 0);
+    }
+  }
+
+  // =================================================================
+  // GOJO SATORU — Infinity, Lapse: Blue + Reversal: Red -> Hollow Purple
+  // =================================================================
+  function makeGojo() {
+    const B = 5.9, rnd = rngFor(1137);
+    const motes = mk(120, () => ({ a: rnd() * TAU, off: rnd() * 5, P: 2.2 + rnd() * 1.6, s: .7 + rnd() * 1.4, far: .45 + rnd() * .55 }));
+    const swirl = mk(80, () => ({ a: rnd() * TAU, off: rnd() * 3, P: 1 + rnd() * .9, far: .55 + rnd() * .6 }));
+    const spray = mk(64, () => ({ a: rnd() * TAU, off: rnd() * 2, P: .55 + rnd() * .6, far: .5 + rnd() * .9 }));
+    const gather = mk(84, () => ({ a: rnd() * TAU, off: rnd() * 2, P: .55 + rnd() * .5, far: .35 + rnd() * .7, bend: (rnd() - .5) * 1.7 }));
+    const sparks = mk(130, () => ({ a: rnd() * TAU, sp: .35 + rnd() * 1.5, sz: 1 + rnd() * 3, c: Math.floor(rnd() * 3) }));
+    const embers = mk(60, () => ({ x: rnd(), y: rnd(), sp: .03 + rnd() * .07, ph: rnd() * TAU, s: 1 + rnd() * 2.2 }));
+    ['147,210,255', '255,110,100', '196,132,252', '56,189,248', '255,255,255'].forEach(k => sprite(k, 1));
+
+    const place = (S, t, side) => {
+      const dx = Math.min(S.W * .3, S.u * .34), k = sstep(3.2, 4.75, t), d = dx * (1 - k);
+      const ang = (side < 0 ? Math.PI : 0) + TAU * 2.6 * eIn(lin(3.2, 4.75, t));
+      return [S.cx + Math.cos(ang) * d, S.cy + Math.sin(ang) * d * .85 + Math.sin(t * 2 + side) * S.u * .004 * (1 - k)];
+    };
+    const orb = (c, x, y, R, rgb, deep, a) => {
+      c.globalCompositeOperation = 'lighter';
+      glow(c, x, y, R * 5.4, rgb, .5 * a, 0); glow(c, x, y, R * 2.7, rgb, .9 * a, .7);
+      c.globalCompositeOperation = 'source-over';
+      const g = c.createRadialGradient(x - R * .28, y - R * .28, R * .05, x, y, R);
+      g.addColorStop(0, '#fff'); g.addColorStop(.35, `rgb(${rgb})`); g.addColorStop(1, `rgb(${deep})`);
+      c.globalAlpha = Math.min(1, a); c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill(); c.globalAlpha = 1;
+    };
+
+    return {
+      kind: 'gojo', B, T: B + 3.2, boomShake: 30, tag: '🟣 Hollow Purple',
+      rumble: t => t < 4.75 ? 0 : .6 + 5.4 * sstep(4.75, B - .05, t),
+      thumps: [[4.75, 9]],
+      draw(c, S) {
+        const { t, tb, u, cx, cy, W, H } = S;
+        c.globalCompositeOperation = 'source-over';
+        vignette(c, S, .6 * sstep(0, 1.2, t) * (1 - sstep(B, B + 1.8, t)), '2,0,16');
+        c.lineCap = 'round';
+
+        // ---- Infinity: motes approach the barrier and never arrive
+        const infA = sstep(.1, .9, t) * (1 - sstep(4.5, 5.2, t)), Rb = u * .44, rMax = Math.hypot(W, H) * .52;
+        if (infA > .01) {
+          c.globalCompositeOperation = 'lighter';
+          ring(c, cx, cy, Rb, 1.5, '165,243,252', .22 * infA);
+          ring(c, cx, cy, Rb * 1.015, 6, '99,102,241', .07 * infA);
+          c.setLineDash([u * .018, u * .03]); c.lineDashOffset = -t * 30;
+          ring(c, cx, cy, Rb * .985, 1.2, '224,242,254', .3 * infA); c.setLineDash([]);
+          const rr = (p, ph) => Rb + (Rb + (rMax - Rb) * p.far - Rb) * Math.exp(-4.4 * ph);
+          for (const p of motes) {
+            const ph = ((t + p.off) % p.P) / p.P, r1 = rr(p, ph), r0 = rr(p, Math.max(0, ph - .06)), al = Math.pow(Math.sin(Math.PI * ph), .6) * .6 * infA;
+            seg(c, cx + Math.cos(p.a) * r0, cy + Math.sin(p.a) * r0, cx + Math.cos(p.a) * r1, cy + Math.sin(p.a) * r1, p.s, '186,230,253', al);
+          }
+        }
+
+        // ---- Lapse: Blue / Reversal: Red
+        const blueIn = eBack(lin(.7, 1.5, t)), redIn = eBack(lin(1.7, 2.5, t)), fade = 1 - sstep(4.6, 4.95, t), Ro = u * .05;
+        if (fade > .01) {
+          if (blueIn > .01) {
+            const [bx, by] = place(S, t, -1), R = Ro * blueIn * (1 + .18 * sstep(1, 3, t)), Rv = Ro * 5.6;
+            c.globalCompositeOperation = 'lighter';
+            const pos = (p, ph) => { const rho = Rv * p.far * Math.pow(1 - ph, 1.5) + R * .45, an = p.a + ph * 3.2 + ph * ph * 7.5; return [bx + Math.cos(an) * rho, by + Math.sin(an) * rho]; };
+            for (const p of swirl) {
+              const ph = ((t + p.off) % p.P) / p.P, [x1, y1] = pos(p, ph), [x0, y0] = pos(p, Math.max(0, ph - .07));
+              seg(c, x0, y0, x1, y1, 1 + (1 - ph) * 1.7, '147,210,255', Math.sin(Math.PI * ph) * .9 * blueIn * fade);
+            }
+            for (let i = 0; i < 3; i++) { const ph = (t * .8 + i / 3) % 1; ring(c, bx, by, Rv * (1 - ph) + R, 1.6, '96,165,250', Math.sin(Math.PI * ph) * .55 * blueIn * fade); }
+            orb(c, bx, by, R, '96,165,250', '30,64,175', blueIn * fade);
+          }
+          if (redIn > .01) {
+            const [rx, ry] = place(S, t, 1), R = Ro * redIn * (1 + .18 * sstep(2, 4, t));
+            c.globalCompositeOperation = 'lighter';
+            for (const p of spray) {
+              const ph = ((t + p.off) % p.P) / p.P, k1 = R * (1.1 + 5.5 * p.far * eOut(ph)), k0 = R * (1.1 + 5.5 * p.far * eOut(Math.max(0, ph - .09)));
+              seg(c, rx + Math.cos(p.a) * k0, ry + Math.sin(p.a) * k0, rx + Math.cos(p.a) * k1, ry + Math.sin(p.a) * k1, 1.2 + (1 - ph) * 1.8, '255,150,130', Math.pow(1 - ph, 1.4) * .9 * redIn * fade);
+            }
+            for (let i = 0; i < 3; i++) { const ph = (t * .9 + i / 3) % 1; ring(c, rx, ry, R * (1.2 + 5.2 * eOut(ph)), 2.4 * (1 - ph) + .6, '248,113,113', Math.pow(1 - ph, 1.6) * .6 * redIn * fade); }
+            // crackling arcs, re-rolled ~18x per second
+            const rr2 = rngFor(Math.floor(t * 18) + 99);
+            for (let k = 0; k < 3; k++) {
+              let an = rr2() * TAU, x = rx, y = ry; const L = R * (2.4 + rr2() * 1.6), n = 6;
+              c.globalAlpha = .85 * redIn * fade; c.strokeStyle = 'rgb(254,226,226)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y);
+              for (let j = 1; j <= n; j++) { x = rx + Math.cos(an) * L * j / n + (rr2() - .5) * R * .5; y = ry + Math.sin(an) * L * j / n + (rr2() - .5) * R * .5; c.lineTo(x, y); }
+              c.stroke(); c.globalAlpha = 1;
+            }
+            orb(c, rx, ry, R, '248,113,113', '153,27,27', redIn * fade);
+          }
+        }
+
+        // ---- Hollow Technique: Purple
+        const pIn = sstep(4.65, 5.0, t);
+        if (pIn > .01 && tb < 0) {
+          const collapse = 1 - .7 * eIn(lin(B - .14, B, t));
+          const R = u * (.034 + .078 * eOut(lin(4.7, 5.65, t))) * collapse * (1 + .04 * Math.sin(t * 24));
+          c.globalCompositeOperation = 'lighter';
+          // energy streaming into the sphere
+          for (const p of gather) {
+            if (p.far * .5 > sstep(4.7, 5.5, t) + .35) continue;
+            const ph = ((t + p.off) % p.P) / p.P, L = u * (.1 + p.far * .6);
+            const f = q => { const rho = R + L * Math.pow(1 - q, 1.7), an = p.a + p.bend * q; return [cx + Math.cos(an) * rho, cy + Math.sin(an) * rho]; };
+            const [x1, y1] = f(ph), [x0, y0] = f(Math.max(0, ph - .12));
+            seg(c, x0, y0, x1, y1, 1.2 + ph * 1.8, '221,214,254', Math.sin(Math.PI * ph) * .85 * pIn);
+          }
+          ring(c, cx, cy, R * (2.4 + .3 * Math.sin(t * 9)), 1.5, '233,213,255', .5 * pIn);
+          glow(c, cx, cy, R * 9, '147,51,234', .45 * pIn, 0);
+          glow(c, cx, cy, R * 4.2, '196,132,252', .85 * pIn, .8);
+          c.globalCompositeOperation = 'source-over';
+          const g = c.createRadialGradient(cx, cy, R * .05, cx, cy, R);
+          g.addColorStop(0, '#fff'); g.addColorStop(.3, 'rgb(233,213,255)'); g.addColorStop(.72, 'rgb(168,85,247)'); g.addColorStop(1, 'rgb(76,29,149)');
+          c.globalAlpha = pIn; c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
+          c.strokeStyle = 'rgba(15,0,35,.55)'; c.lineWidth = Math.max(1, R * .1);
+          for (let k = 0; k < 2; k++) { c.beginPath(); c.arc(cx, cy, R * (.55 + .2 * k), t * 3 + k * 2, t * 3 + k * 2 + 2.2); c.stroke(); }
+          c.globalAlpha = 1;
+        }
+
+        // ---- FINAL EXPLOSION (tb >= 0) — same frame as the win card
+        if (tb >= 0) {
+          c.globalCompositeOperation = 'lighter';
+          glow(c, cx, cy, u * (.2 + 1.9 * eOut(tb / .55)), '196,132,252', 1 - lin(.1, 1.1, tb), 1);
+          glow(c, cx, cy, u * (.1 + .9 * eOut(tb / .4)), '255,255,255', 1 - lin(0, .55, tb), 1);
+          [['255,255,255', 0], ['196,132,252', .1], ['103,232,249', .22]].forEach(([col, d]) => {
+            const k = lin(d, d + 1.5, tb); ring(c, cx, cy, u * (.04 + 1.9 * eOut(k)), u * .03 * (1 - k) + 1.5, col, Math.pow(1 - k, 1.3));
+          });
+          // the purple beam tears across the screen
+          const th = u * .36 * eOut(lin(0, .16, tb)) * (1 - sstep(.3, 1.5, tb));
+          if (th > 1) {
+            c.save(); c.translate(cx, cy); c.rotate(-.17);
+            const g = c.createLinearGradient(0, -th, 0, th);
+            g.addColorStop(0, 'rgba(126,34,206,0)'); g.addColorStop(.3, 'rgba(168,85,247,.6)'); g.addColorStop(.46, 'rgba(255,255,255,.95)'); g.addColorStop(.5, '#fff'); g.addColorStop(.54, 'rgba(255,255,255,.95)'); g.addColorStop(.7, 'rgba(168,85,247,.6)'); g.addColorStop(1, 'rgba(126,34,206,0)');
+            c.fillStyle = g; c.fillRect(-W - H, -th, (W + H) * 2, th * 2);
+            c.restore();
+          }
+          sparkBurst(c, S, sparks, tb, 2.0, u * 1.35, ['233,213,255', '103,232,249', '255,255,255']);
+          wash(c, S, '88,28,135', .32 * (1 - lin(0, 2.4, tb)));
+          floaters(c, S, embers, t, tb, '216,180,254', 3, .9);
+          S.flash(.95 * Math.pow(1 - lin(0, .24, tb), 1.4), '245,235,255');
+        } else {
+          S.flash(.4 * Math.pow(1 - lin(4.7, 4.95, t), 2) * (t >= 4.7 ? 1 : 0), '233,213,255');
+          S.flash(.22 * Math.pow(lin(B - .12, B, t), 2), '255,255,255');
+        }
+
+        // ---- captions
+        if (t < .85) S.cap('Infinity', win(t, .05, .85) * .9, 'cap-cyan');
+        else if (t < 2.0) S.cap('Lapse: Blue', win(t, .85, 2.0), 'cap-blue');
+        else if (t < 3.2) S.cap('Reversal: Red', win(t, 2.0, 3.15), 'cap-red');
+        else if (t > 4.5 && tb < 0) S.cap('Hollow Technique: Purple', win(t, 4.55, B - .05), 'cap-purple');
+      }
+    };
+  }
+
+  // =================================================================
+  // MAHORAGA — the Dharma Wheel turns 8 times (adapt), then the
+  // Sword of Extermination cuts, and the wheel shatters
+  // =================================================================
+  function makeMaho() {
+    const B = 5.7, rnd = rngFor(8080);
+    const TK = [1.25, 2.0, 2.65, 3.2, 3.65, 4.02, 4.34, 4.62];
+    const dust = mk(90, () => ({ x: rnd(), y: rnd(), sp: .02 + rnd() * .05, ph: rnd() * TAU, s: 1 + rnd() * 2 }));
+    const sparks = mk(150, () => ({ a: rnd() * TAU, sp: .3 + rnd() * 1.6, sz: 1 + rnd() * 3, c: Math.floor(rnd() * 3) }));
+    const pieces = mk(16, i => ({ a: (i % 8) * Math.PI / 4 + (i >= 8 ? Math.PI / 8 : 0), arc: i >= 8, sp: .35 + rnd() * .9, spin: (rnd() - .5) * 9 }));
+    const embers = mk(60, () => ({ x: rnd(), y: rnd(), sp: .03 + rnd() * .07, ph: rnd() * TAU, s: 1 + rnd() * 2.2 }));
+    ['245,158,11', '253,224,71', '255,243,199', '251,146,60'].forEach(k => sprite(k, 1));
+    const rotAt = t => { let s = 0; for (const tk of TK) s += eBack(lin(tk, tk + .24, t)); return s * Math.PI / 4 + TAU * 1.5 * eIn(lin(5.25, B, t)); };
+    const slashes = S => ([
+      { p0: [S.cx - S.W * .6, S.cy - S.H * .58], c: [S.cx + S.H * .1, S.cy - S.H * .08], p1: [S.cx + S.W * .6, S.cy + S.H * .6] },
+      { p0: [S.cx + S.W * .6, S.cy - S.H * .55], c: [S.cx - S.H * .1, S.cy + S.H * .05], p1: [S.cx - S.W * .6, S.cy + S.H * .62] }
+    ]);
+    const hot = h => `rgb(${Math.round(lerp(245, 255, h))},${Math.round(lerp(158, 240, h))},${Math.round(lerp(11, 190, h))})`;
+    const wheelPath = (c, R) => {
+      c.beginPath(); c.arc(0, 0, R, 0, TAU); c.moveTo(R * .86, 0); c.arc(0, 0, R * .86, 0, TAU); c.moveTo(R * .24, 0); c.arc(0, 0, R * .24, 0, TAU);
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a);
+        c.moveTo(ca * R * .24, sa * R * .24); c.lineTo(ca * R * .86, sa * R * .86);
+        c.moveTo(ca * R, sa * R); c.lineTo(ca * R * 1.13, sa * R * 1.13);
+        c.moveTo(ca * R * 1.13 + R * .07, sa * R * 1.13); c.arc(ca * R * 1.13, sa * R * 1.13, R * .07, 0, TAU);
+      }
+      for (let i = 0; i < 32; i++) { const a = i * TAU / 32 + TAU / 64; c.moveTo(Math.cos(a) * R * .93 + R * .012, Math.sin(a) * R * .93); c.arc(Math.cos(a) * R * .93, Math.sin(a) * R * .93, R * .012, 0, TAU); }
+    };
+    const wheel = (c, x, y, R, rot, a, heat) => {
+      if (a <= .004 || R < 2) return;
+      c.save(); c.translate(x, y); c.rotate(rot); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round';
+      wheelPath(c, R);
+      for (const [w, al] of [[R * .11, .09], [R * .05, .22 + .1 * heat], [R * .022, .95]]) { c.lineWidth = w; c.globalAlpha = Math.min(1, al * a); c.strokeStyle = hot(heat); c.stroke(); }
+      c.globalAlpha = 1; c.restore();
+    };
+
+    return {
+      kind: 'maho', B, T: B + 3.2, boomShake: 32, tag: '☸️ Adaptation Complete',
+      rumble: t => t < 5.3 ? 0 : 1 + 6 * sstep(5.3, B - .05, t),
+      thumps: [...TK.slice(3).map((tk, i) => [tk + .03, 2 + i * .8]), [5.05, 9], [5.25, 11]],
+      draw(c, S) {
+        const { t, tb, u, cx, cy, W, H } = S;
+        const n = TK.filter(k => t >= k).length, heat = n / 8;
+        const Rw = u * .19, wy = cy - u * .02 - u * .025 * sstep(4.7, 5.0, t);
+        const wIn = eBack(lin(.3, 1.1, t)), wA = lin(.3, .8, t);
+        const collapse = 1 - .55 * eIn(lin(5.35, B, t));
+        c.globalCompositeOperation = 'source-over';
+        vignette(c, S, .55 * sstep(0, 1, t) * (1 - sstep(B, B + 1.6, t)), '18,8,0');
+        c.globalCompositeOperation = 'lighter';
+        // dust + heat bloom
+        for (const d of dust) glow(c, d.x * W, ((d.y - t * d.sp + 2) % 1) * H, d.s * 5, '253,224,71', .35 * sstep(0, 1, t) * (.5 + .5 * Math.sin(t * 3 + d.ph)), 0);
+        glow(c, cx, wy, u * (.45 + .6 * heat), '245,158,11', (.12 + .3 * heat) * (tb < 0 ? 1 : 0), 0);
+        fan(c, cx, wy, Rw * 1.3, Math.hypot(W, H), 24, t * .15, .018 + .012 * heat, '253,224,71', (.03 + .09 * heat) * (tb < 0 ? 1 : 0));
+
+        if (tb < 0) {
+          // ghost echo each time the wheel turns
+          const rot = rotAt(t);
+          TK.forEach((tk, i) => {
+            const dt = t - tk; if (dt < 0 || dt > .6) return;
+            const k = dt / .6;
+            wheel(c, cx, wy, Rw * collapse * (1 + .5 * eOut(k)), rot, .4 * Math.pow(1 - k, 1.5), heat);
+            ring(c, cx, wy, Rw * collapse * (1.1 + 1.3 * eOut(dt / .9)), 2.5 * (1 - k) + .8, '253,224,71', Math.pow(1 - clamp(dt / .9), 2) * .7);
+            for (let j = 0; j < 12; j++) {
+              const an = j * TAU / 12 + i, d0 = Rw * (1.08 + (.35 + ((j * 7) % 5) * .12) * eOut(dt / .7));
+              glow(c, cx + Math.cos(an) * d0, wy + Math.sin(an) * d0, 5, '255,243,199', Math.pow(1 - clamp(dt / .7), 1.5) * .9, 1);
+            }
+          });
+          glow(c, cx, wy, Rw * 1.2 * collapse, '245,158,11', (.25 + .5 * heat) * wA, .4);
+          wheel(c, cx, wy, Rw * wIn * collapse, rot, wA, heat);
+          glow(c, cx, wy, Rw * .5 * collapse + u * .04 * eIn(lin(5.35, B, t)), '255,243,199', (.35 + .6 * heat) * wA, 1);
+          // adaptation pips (8 = 8 charges)
+          for (let i = 0; i < 8; i++) {
+            const an = -Math.PI / 2 + i * Math.PI / 4, px = cx + Math.cos(an) * Rw * 1.5 * collapse, py = wy + Math.sin(an) * Rw * 1.5 * collapse;
+            if (n > i) { const pulse = 1 + .9 * Math.pow(1 - clamp((t - TK[i]) / .5), 2); glow(c, px, py, Rw * .1 * pulse, '253,224,71', wA, 1); }
+            else ring(c, px, py, Rw * .035, 1.2, '180,120,40', .5 * wA);
+          }
+          // Sword of Extermination: two crossing cuts that stay lit
+          const sl = slashes(S);
+          [[4.95, 0], [5.15, 1]].forEach(([s0, i]) => {
+            const head = eOut(lin(s0, s0 + .2, t)), w = u * (.035 + .02 * Math.pow(1 - clamp((t - s0 - .2) / .25), 2)) * (1 - .6 * sstep(s0 + .25, s0 + .7, t)) + 1.5;
+            drawSlash(c, sl[i], head, 0, w, 1, '251,146,60', '255,251,235');
+            if (t > s0 && t < s0 + .3) S.flash(.28 * (1 - lin(s0, s0 + .3, t)), '255,244,200');
+          });
+          if (t > 5.3) S.flash(.2 * Math.pow(lin(B - .12, B, t), 2), '255,244,200');
+        } else {
+          // ---- FINAL EXPLOSION: wheel shatters, the cuts flare into an X of light
+          const sl = slashes(S), flare = (1 + 7 * eOut(tb / .18)) * (1 - sstep(.1, 1.1, tb));
+          drawSlash(c, sl[0], 1, 0, u * .03 * flare + 1, 1 - lin(.2, 1.3, tb), '251,146,60', '255,251,235');
+          drawSlash(c, sl[1], 1, 0, u * .03 * flare + 1, 1 - lin(.2, 1.3, tb), '251,146,60', '255,251,235');
+          glow(c, cx, wy, u * (.2 + 1.9 * eOut(tb / .55)), '253,224,71', 1 - lin(.1, 1.1, tb), 1);
+          glow(c, cx, wy, u * (.1 + .9 * eOut(tb / .4)), '255,255,255', 1 - lin(0, .5, tb), 1);
+          [['255,251,235', 0], ['253,224,71', .1], ['251,146,60', .22]].forEach(([col, d]) => {
+            const k = lin(d, d + 1.5, tb); ring(c, cx, wy, u * (.04 + 1.9 * eOut(k)), u * .03 * (1 - k) + 1.5, col, Math.pow(1 - k, 1.3));
+          });
+          fan(c, cx, wy, u * .08, Math.hypot(W, H), 28, tb * .5, .03 * (1 - sstep(0, 1.6, tb)) + .004, '255,244,200', .2 * (1 - lin(0, 1.8, tb)));
+          // wheel pieces fly apart
+          const R0 = Rw * .45;
+          for (const p of pieces) {
+            const k = tb / 1.9; if (k >= 1) continue;
+            const d = R0 * .7 + u * p.sp * 1.1 * eOut(k), x = cx + Math.cos(p.a) * d, y = wy + Math.sin(p.a) * d, an = p.a + p.spin * tb;
+            c.lineCap = 'round';
+            if (p.arc) { c.save(); c.translate(x, y); c.rotate(an); c.globalAlpha = (1 - k) * .9; c.strokeStyle = 'rgb(253,224,71)'; c.lineWidth = R0 * .08; c.beginPath(); c.arc(0, 0, R0 * .5, 0, 1.1); c.stroke(); c.restore(); }
+            else { const L = R0 * .55; seg(c, x - Math.cos(an) * L, y - Math.sin(an) * L, x + Math.cos(an) * L, y + Math.sin(an) * L, R0 * .09, '255,243,199', 1 - k); }
+          }
+          // lingering halo
+          wheel(c, cx, wy, u * .3, t * .6, .3 * (1 - lin(0, 2.6, tb)), 1);
+          sparkBurst(c, S, sparks, tb, 2.1, u * 1.35, ['255,243,199', '253,224,71', '251,146,60'], .18);
+          wash(c, S, '120,53,15', .28 * (1 - lin(0, 2.4, tb)));
+          floaters(c, S, embers, t, tb, '253,224,71', 3.1, .9);
+          S.flash(.95 * Math.pow(1 - lin(0, .24, tb), 1.4), '255,247,220');
+        }
+
+        // ---- captions
+        if (t < 1.2) S.cap('Divine General Mahoraga', win(t, .15, 1.2), 'cap-gold');
+        else if (t < 4.85) S.cap(`Adaptation ${n}/8`, sstep(1.2, 1.4, t) * (1 - sstep(4.55, 4.85, t)), 'cap-gold');
+        else if (tb < 0) S.cap('Sword of Extermination', win(t, 4.85, B - .02, .15, .18), 'cap-gold');
+      }
+    };
+  }
+
+  // =================================================================
+  // DIAVOLO / DOPPIO — phone call, Epitaph, Time Erase, donut punch
+  // =================================================================
+  function makeDiavolo() {
+    const B = 5.75, rnd = rngFor(5555);
+    const motes = mk(90, () => ({ x: rnd(), y: rnd(), sp: .02 + rnd() * .05, s: 1 + rnd() * 2, w: rnd() < .35 }));
+    const cracks = mk(18, i => { const a = i * TAU / 18 + (rnd() - .5) * .3, L = .35 + rnd() * .55; let x = 0, y = 0, an = a; const pts = [[0, 0]]; for (let j = 1; j <= 9; j++) { an += (rnd() - .5) * .7; x += Math.cos(an) * L / 9; y += Math.sin(an) * L / 9; pts.push([x, y]); } return pts; });
+    const lines = mk(90, () => ({ a: rnd() * TAU, r0: .1 + rnd() * .3, len: .25 + rnd() * .6, w: .6 + rnd() * 2 }));
+    const shards = mk(46, () => ({ a: rnd() * TAU, r: .02 + rnd() * .22, sp: .4 + rnd() * 1.7, sz: .02 + rnd() * .05, spin: (rnd() - .5) * 12, ph: rnd() * TAU, w: rnd() < .5 }));
+    const sparks = mk(120, () => ({ a: rnd() * TAU, sp: .3 + rnd() * 1.5, sz: 1 + rnd() * 3, c: Math.floor(rnd() * 3) }));
+    const embers = mk(60, () => ({ x: rnd(), y: rnd(), sp: .03 + rnd() * .07, ph: rnd() * TAU, s: 1 + rnd() * 2.2 }));
+    const goPos = mk(18, i => ({ side: i % 2, row: Math.floor(i / 2), rot: (rnd() - .5) * .3 }));
+    const ghosts = [[1, 6, 3, 4], [6, 6, 5, 3], [3, 7, 2, 5], [4, 6, 4, 3]];   // epitaph visions: fx, fy, tx, ty
+    ['244,63,94', '254,226,226', '220,38,38', '255,255,255'].forEach(k => sprite(k, 1));
+    const skipWin = [[3.1, 3.19], [3.5, 3.57], [3.95, 4.02], [4.7, 4.78], [B, B + .1]];
+
+    return {
+      kind: 'diavolo', B, T: B + 3.2, boomShake: 34, tag: '⏱️ Time Erased',
+      rumble: t => t < 4.7 ? 0 : 1.5 + 6.5 * sstep(4.7, B - .05, t),
+      thumps: [[3.1, 10], [3.5, 6], [3.95, 6], [4.7, 12]],
+      draw(c, S) {
+        const { t, tb, u, cx, cy, W, H } = S;
+        const stopped = t >= 3.1 && tb < 0;
+        S.stop = stopped; S.skipFlash = skipWin.some(([a, b]) => t >= a && t < b);
+        c.globalCompositeOperation = 'source-over';
+        vignette(c, S, .62 * sstep(0, 1, t) * (1 - sstep(B + .2, B + 2, t)), '28,0,8');
+        wash(c, S, '120,0,26', .2 * sstep(3.1, 3.4, t) * (tb < 0 ? 1 : 0));
+
+        // halftone screen-tone
+        const sp = Math.max(20, u * .034), dotA = .15 * sstep(0, 1, t) * (1 - sstep(B, B + 1, t));
+        if (dotA > .004) {
+          c.globalAlpha = dotA; c.fillStyle = 'rgb(190,18,60)'; c.beginPath();
+          for (let y = -sp; y < H + sp; y += sp) for (let x = -sp; x < W + sp; x += sp) {
+            const row = Math.round(y / sp), ox = (row % 2) * sp * .5, d = Math.hypot(x + ox - cx, y - cy) / (Math.hypot(W, H) * .5), r = sp * .38 * (.15 + .85 * d) * (1 + .1 * Math.sin(t * 3 + row));
+            c.moveTo(x + ox + r, y); c.arc(x + ox, y, r, 0, TAU);
+          }
+          c.fill(); c.globalAlpha = 1;
+        }
+        c.globalCompositeOperation = 'lighter';
+        // time-frozen motes: they drift, then hang in the air once time is erased
+        const tm = Math.min(t, 3.1);
+        for (const m of motes) glow(c, m.x * W, ((m.y - tm * m.sp + 3) % 1) * H, m.s * 5, m.w ? '254,226,226' : '244,63,94', .5 * sstep(0, 1, t) * (tb < 0 ? 1 : 0) * (stopped ? .6 + .4 * Math.sin(t * 20 + m.x * 30) : 1), 0);
+
+        // ---- 1. the phone: "Tururururu..."
+        if (t < 1.9) {
+          const a = sstep(0, .25, t) * (1 - sstep(1.45, 1.8, t)), rg = [.3, .85, 1.4];
+          const ringing = rg.some(r => t > r && t < r + .4), vib = ringing ? (Math.sin(t * 90) > 0 ? 1 : -1) * u * .006 : 0;
+          c.globalCompositeOperation = 'source-over'; c.globalAlpha = a;
+          c.font = `${Math.round(u * .17)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText('📞', cx + vib, cy + (ringing ? -vib * .6 : 0)); c.globalAlpha = 1;
+          c.globalCompositeOperation = 'lighter';
+          rg.forEach(r => { const p = lin(r, r + .55, t); if (p <= 0 || p >= 1) return; for (let i = 0; i < 3; i++) { const rr = u * (.14 + .06 * i + .22 * eOut(p)); c.globalAlpha = (1 - p) * .6 * a; c.strokeStyle = 'rgb(254,205,211)'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, rr, -.9, .9); c.stroke(); c.beginPath(); c.arc(cx, cy, rr, Math.PI - .9, Math.PI + .9); c.stroke(); } });
+          c.globalAlpha = 1;
+        }
+        // identity flip glitch
+        const fl = sstep(1.55, 1.62, t) * (1 - sstep(1.85, 1.95, t));
+        if (fl > .01) {
+          const gr = rngFor(Math.floor(t * 30) + 7);
+          for (let i = 0; i < 16; i++) { const y = gr() * H, h = 2 + gr() * u * .05, x = (gr() - .5) * W * .5; c.globalAlpha = fl * (.2 + gr() * .4); c.fillStyle = gr() < .5 ? 'rgb(244,63,94)' : 'rgb(255,255,255)'; c.fillRect(x, y, W * (.3 + gr() * .7), h); }
+          c.globalAlpha = 1; S.flash(.35 * fl, '254,205,211');
+        }
+
+        // ---- 2. EPITAPH: a flickering vision of the next move
+        const eA = sstep(1.95, 2.2, t) * (1 - sstep(2.95, 3.1, t));
+        if (eA > .01) {
+          const flick = Math.floor(t * 24) % 6 === 0 ? .4 : 1, Sz = u * .5, cell = Sz / 8;
+          c.save(); c.translate(cx, cy); c.rotate(-.06 + .06 * eOut(lin(1.95, 2.4, t))); c.transform(1, 0, -.16, 1, 0, 0); c.scale(.75 + .25 * eOut(lin(1.95, 2.35, t)), .75 + .25 * eOut(lin(1.95, 2.35, t)));
+          c.globalCompositeOperation = 'source-over'; c.globalAlpha = eA * .78 * flick; c.fillStyle = 'rgb(30,0,10)'; c.fillRect(-Sz / 2 - 8, -Sz / 2 - 8, Sz + 16, Sz + 16);
+          for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) { c.globalAlpha = eA * flick * ((r + q) % 2 ? .5 : .16); c.fillStyle = 'rgb(244,63,94)'; c.fillRect(-Sz / 2 + q * cell, -Sz / 2 + r * cell, cell, cell); }
+          c.globalAlpha = eA * flick; c.strokeStyle = 'rgb(254,205,211)'; c.lineWidth = 2.5; c.strokeRect(-Sz / 2 - 8, -Sz / 2 - 8, Sz + 16, Sz + 16);
+          const gi = clamp(Math.floor(lin(2.15, 2.75, t) * 4), 0, 3), g = ghosts[gi], locked = t > 2.7, X = (v) => -Sz / 2 + (v + .5) * cell;
+          c.globalCompositeOperation = 'lighter';
+          c.fillStyle = 'rgb(255,255,255)'; c.globalAlpha = eA * .5 * flick; c.fillRect(X(g[0]) - cell / 2, X(g[1]) - cell / 2, cell, cell);
+          c.fillStyle = 'rgb(255,60,90)'; c.globalAlpha = eA * (locked ? .95 : .6) * flick; c.fillRect(X(g[2]) - cell / 2, X(g[3]) - cell / 2, cell, cell);
+          c.lineCap = 'round'; c.strokeStyle = locked ? 'rgb(255,255,255)' : 'rgb(254,205,211)'; c.lineWidth = locked ? 7 : 4; c.globalAlpha = eA * flick;
+          c.beginPath(); c.moveTo(X(g[0]), X(g[1])); c.lineTo(X(g[2]), X(g[3])); c.stroke();
+          c.restore(); c.globalAlpha = 1;
+          const sr = rngFor(Math.floor(t * 20) + 3);
+          for (let i = 0; i < 22; i++) { const y = sr() * H; seg(c, 0, y, W, y, 1 + sr() * 1.5, '255,255,255', .07 * eA); }
+        }
+
+        // ---- 3. TIME ERASE: the world stops; King Crimson moves alone
+        if (t >= 3.1 && tb < 0) {
+          const cA = sstep(3.1, 3.35, t) * (1 - sstep(4.55, 4.75, t)), Rc = u * .19;
+          if (cA > .01) {
+            c.globalCompositeOperation = 'lighter';
+            ring(c, cx, cy, Rc, 4, '254,226,226', .9 * cA); ring(c, cx, cy, Rc * 1.12, 1.5, '244,63,94', .7 * cA);
+            for (let i = 0; i < 60; i++) { const a = i * TAU / 60 - Math.PI / 2, L = i % 5 ? .06 : .13; seg(c, cx + Math.cos(a) * Rc * (1 - L), cy + Math.sin(a) * Rc * (1 - L), cx + Math.cos(a) * Rc, cy + Math.sin(a) * Rc, i % 5 ? 1.2 : 3, '255,255,255', .8 * cA); }
+            const m = eInOut(lin(3.15, 4.2, t)) * 10 + (t > 4.2 ? .08 * Math.exp(-(t - 4.2) * 14) * Math.sin((t - 4.2) * 60) : 0);
+            for (let k = 5; k >= 0; k--) { const am = -Math.PI / 2 + TAU * (m - k * .04); seg(c, cx, cy, cx + Math.cos(am) * Rc * .88, cy + Math.sin(am) * Rc * .88, 4 - k * .5, '244,63,94', (k ? .09 : 1) * cA); }
+            const ah = -Math.PI / 2 + TAU * m / 12; seg(c, cx, cy, cx + Math.cos(ah) * Rc * .55, cy + Math.sin(ah) * Rc * .55, 7, '254,226,226', cA);
+            glow(c, cx, cy, Rc * .2, '255,255,255', cA, 1);
+          }
+          const rp = lin(3.1, 4.0, t); ring(c, cx, cy, u * (.05 + 1.2 * eOut(rp)), 4 * (1 - rp) + 1, '244,63,94', Math.pow(1 - rp, 1.5)); ring(c, cx, cy, u * (.03 + 1.0 * eOut(rp)), 2, '255,255,255', Math.pow(1 - rp, 1.8) * .8);
+          // menacing glyphs drifting up the edges
+          c.globalCompositeOperation = 'source-over'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 ${Math.round(u * .075)}px "Hiragino Sans","Yu Gothic","Noto Sans JP","Meiryo",sans-serif`;
+          const gA = sstep(3.1, 3.6, t) * (1 - sstep(5.3, B, t)) * .62;
+          goPos.forEach(g => {
+            const yy = ((H * 1.12 - (t - 3.1) * H * .15 - g.row * H * .125) % (H * 1.12) + H * 1.12) % (H * 1.12) - H * .06, xx = g.side ? W * (.93 - (g.row % 2) * .05) : W * (.07 + (g.row % 2) * .05);
+            c.save(); c.translate(xx, yy); c.rotate(g.rot + Math.sin(t * 2 + g.row) * .05); c.globalAlpha = gA; c.lineWidth = 3; c.strokeStyle = 'rgb(127,29,29)'; c.strokeText('ゴ', 0, 0); c.fillStyle = 'rgb(254,226,226)'; c.fillText('ゴ', 0, 0); c.restore();
+          });
+          c.globalAlpha = 1;
+          // cinematic bars
+          const bar = H * .09 * sstep(3.1, 3.4, t); c.fillStyle = '#000'; c.fillRect(-60, -60, W + 120, bar + 60); c.fillRect(-60, H - bar, W + 120, bar + 60);
+        }
+
+        // ---- 4. the punch: cracks, closing donut, speed lines
+        if (t >= 4.7 && tb < 0) {
+          c.globalCompositeOperation = 'lighter';
+          const cp = eOut(lin(4.7, 5.45, t));
+          for (const pts of cracks) {
+            const m = cp * (pts.length - 1), full = Math.floor(m);
+            c.beginPath(); c.moveTo(cx, cy);
+            for (let j = 1; j <= full; j++) c.lineTo(cx + pts[j][0] * u, cy + pts[j][1] * u);
+            if (full < pts.length - 1) { const f = m - full; c.lineTo(cx + lerp(pts[full][0], pts[full + 1][0], f) * u, cy + lerp(pts[full][1], pts[full + 1][1], f) * u); }
+            c.globalAlpha = .35; c.strokeStyle = 'rgb(244,63,94)'; c.lineWidth = 7; c.stroke(); c.globalAlpha = .95; c.strokeStyle = 'rgb(255,255,255)'; c.lineWidth = 1.6; c.stroke();
+          }
+          c.globalAlpha = 1;
+          const dR = u * (.7 - .56 * eIn(lin(4.7, 5.55, t))) * (1 + (t > 5.5 ? .04 * Math.sin((t - 5.5) * 34) : 0)), hole = u * .13 * sstep(5.1, 5.55, t);
+          ring(c, cx, cy, dR, u * .05, '244,63,94', .85); ring(c, cx, cy, dR, u * .014, '255,255,255', 1);
+          glow(c, cx, cy, dR * 1.5, '244,63,94', .25, 0);
+          if (hole > 1) { c.globalCompositeOperation = 'source-over'; const g = c.createRadialGradient(cx, cy, 0, cx, cy, hole * 1.5); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.66, 'rgba(0,0,0,.95)'); g.addColorStop(1, 'rgba(244,63,94,.0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, hole * 1.5, 0, TAU); c.fill(); c.globalCompositeOperation = 'lighter'; ring(c, cx, cy, hole, 2, '254,205,211', .8); }
+          const lA = sstep(5.3, 5.6, t);
+          if (lA > .01) for (const l of lines) { const r0 = u * (.2 + l.r0), r1 = r0 + u * l.len * .6 * lA; seg(c, cx + Math.cos(l.a) * r0, cy + Math.sin(l.a) * r0, cx + Math.cos(l.a) * r1, cy + Math.sin(l.a) * r1, l.w, '255,255,255', .3 * lA * (.5 + .5 * Math.sin(t * 40 + l.a * 9))); }
+          S.flash(.25 * Math.pow(lin(B - .1, B, t), 2), '254,226,226');
+        }
+
+        // ---- FINAL EXPLOSION: time resumes — shards, speed lines, crimson shockwave
+        if (tb >= 0) {
+          c.globalCompositeOperation = 'lighter';
+          glow(c, cx, cy, u * (.2 + 1.9 * eOut(tb / .55)), '244,63,94', 1 - lin(.1, 1.1, tb), 1);
+          glow(c, cx, cy, u * (.1 + .9 * eOut(tb / .4)), '255,255,255', 1 - lin(0, .5, tb), 1);
+          [['255,255,255', 0], ['244,63,94', .1], ['190,18,60', .22]].forEach(([col, d]) => { const k = lin(d, d + 1.5, tb); ring(c, cx, cy, u * (.04 + 1.9 * eOut(k)), u * .035 * (1 - k) + 1.5, col, Math.pow(1 - k, 1.3)); });
+          const sA = 1 - lin(0, .75, tb);
+          if (sA > 0) for (const l of lines) { const r0 = u * (.1 + l.r0 * .4) + tb * u * 3.2, r1 = r0 + u * l.len * 1.1; seg(c, cx + Math.cos(l.a) * r0, cy + Math.sin(l.a) * r0, cx + Math.cos(l.a) * r1, cy + Math.sin(l.a) * r1, l.w * 1.4, '255,255,255', .75 * sA); }
+          c.globalCompositeOperation = 'source-over';
+          for (const s of shards) {
+            const k = tb / 1.9; if (k >= 1) continue;
+            const d = u * (s.r + s.sp * .9 * eOut(k)), x = cx + Math.cos(s.a) * d, y = cy + Math.sin(s.a) * d, an = s.ph + s.spin * tb, L = u * s.sz;
+            c.save(); c.translate(x, y); c.rotate(an); c.globalAlpha = (1 - k) * .9; c.fillStyle = s.w ? 'rgb(254,226,226)' : 'rgb(190,18,60)'; c.strokeStyle = 'rgb(255,255,255)'; c.lineWidth = 1.2;
+            c.beginPath(); c.moveTo(-L, -L * .5); c.lineTo(L * 1.2, 0); c.lineTo(-L * .3, L * .9); c.closePath(); c.fill(); c.stroke(); c.restore();
+          }
+          c.globalAlpha = 1; c.globalCompositeOperation = 'lighter';
+          sparkBurst(c, S, sparks, tb, 2.0, u * 1.3, ['254,226,226', '244,63,94', '255,255,255'], .12);
+          wash(c, S, '127,29,29', .3 * (1 - lin(0, 2.2, tb)));
+          floaters(c, S, embers, t, tb, '251,113,133', 3, .9);
+          c.globalCompositeOperation = 'source-over';
+          const bar = H * .09 * (1 - sstep(0, .25, tb)); if (bar > 1) { c.fillStyle = '#000'; c.fillRect(-60, -60, W + 120, bar + 60); c.fillRect(-60, H - bar, W + 120, bar + 60); }
+          S.flash(.95 * Math.pow(1 - lin(0, .24, tb), 1.4), '255,235,238');
+        }
+
+        // ---- captions
+        if (t < 1.5) S.cap('Tururururu…', win(t, .1, 1.5), 'cap-phone');
+        else if (t < 2.2) S.cap('Diavolo', win(t, 1.65, 2.2, .1, .15), 'cap-crimson');
+        else if (t < 3.1) S.cap('Epitaph', win(t, 2.25, 3.05), 'cap-crimson');
+        else if (t < 4.7) S.cap('King Crimson', win(t, 3.2, 4.65, .12, .2), 'cap-crimson');
+        else if (tb < 0) S.cap('Time Erase', win(t, 4.75, B - .02, .12, .15), 'cap-crimson');
+      }
+    };
+  }
+
+  // plain checkmate / resignation: the losing King cracks under check and shatters
+  function makeGeneric(o = {}) {
+    const B = 1.7, rnd = rngFor(o.winner === 'b' ? 49 : 42);
+    const loser = o.winner === 'w' ? 'b' : o.winner === 'b' ? 'w' : 'b';
+    const pal = o.winner === 'b' ? ['196,181,253', '167,139,250', '244,114,182', '255,255,255'] : ['255,255,255', '165,243,252', '196,181,253', '250,204,21'];
+    const conv = mk(90, () => ({ a: rnd() * TAU, far: .35 + rnd() * .8, off: rnd() * .3, c: Math.floor(rnd() * 3) }));
+    const sparks = mk(130, () => ({ a: rnd() * TAU, sp: .3 + rnd() * 1.5, sz: 1 + rnd() * 3, c: Math.floor(rnd() * 4) }));
+    const confetti = mk(130, () => ({ a: -Math.PI / 2 + (rnd() - .5) * 3, sp: .45 + rnd() * 1.05, w: 4 + rnd() * 5, h: 7 + rnd() * 8, spin: (rnd() - .5) * 12, flip: 5 + rnd() * 11, ph: rnd() * TAU, c: Math.floor(rnd() * 4), g: .7 + rnd() * .7 }));
+    const embers = mk(50, () => ({ x: rnd(), y: rnd(), sp: .03 + rnd() * .07, ph: rnd() * TAU, s: 1 + rnd() * 2.2 }));
+    pal.forEach(k => sprite(k, 1)); sprite('239,68,68', 1);
+    // the losing King, pre-rendered once
+    const off = document.createElement('canvas'); off.width = off.height = 512;
+    { const x = off.getContext('2d'), PD = [...PATHS.K.matchAll(/<path d="([^"]+)"( fill="none")?/g)];
+      x.scale(512 / 45, 512 / 45); x.lineWidth = 1.6; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.fillStyle = loser === 'b' ? '#1e1b2e' : '#ffffff'; x.strokeStyle = loser === 'b' ? '#f8fafc' : '#1e1b2e';
+      x.shadowColor = loser === 'b' ? 'rgba(167,139,250,.95)' : 'rgba(255,255,255,.7)'; x.shadowBlur = 18;
+      PD.forEach(m => { const p = new Path2D(m[1]); if (!m[2]) x.fill(p); x.stroke(p); });
+      x.shadowBlur = 0; PD.forEach(m => x.stroke(new Path2D(m[1]))); }
+    // shard cells: polar grid with shared jittered vertices, so they tile the King exactly
+    const KC = [.5, .56], RINGS = [0, .13, .27, .45, .74], SEC = 10;
+    const V = RINGS.map((r, i) => mk(SEC, j => { if (!i) return KC; const a = (j + (rnd() - .5) * .5) * TAU / SEC + i * .37, rr = r * (1 + (rnd() - .5) * .25); return [KC[0] + Math.cos(a) * rr, KC[1] + Math.sin(a) * rr]; }));
+    const shards = [], edges = [];
+    for (let i = 0; i < RINGS.length - 1; i++) for (let j = 0; j < SEC; j++) {
+      const j2 = (j + 1) % SEC, pts = i ? [V[i][j], V[i][j2], V[i + 1][j2], V[i + 1][j]] : [KC, V[1][j2], V[1][j]];
+      const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length, dx = mx - KC[0], dy = my - KC[1], l = Math.hypot(dx, dy) || 1;
+      shards.push({ pts, mx, my, ux: dx / l, uy: dy / l, sp: .3 + i * .22 + rnd() * .35, spin: (rnd() - .5) * (5 + i * 3) });
+      if (i < 3) { edges.push([V[i][j], V[i + 1][j], i]); if (i) edges.push([V[i][j], V[i][j2], i]); }
+    }
+    const PULSE = [.32, .78, 1.2];
+    return {
+      kind: 'generic', B, T: B + 3.4, boomShake: 20, tag: o.label || 'Checkmate',
+      rumble: t => 2.8 * sstep(.6, B, t), thumps: PULSE.map((p, i) => [p, 3 + i * 1.5]),
+      draw(c, S) {
+        const { t, tb, u, cx, cy, W, H } = S, K = u * .4;
+        c.globalCompositeOperation = 'source-over';
+        vignette(c, S, .7 * sstep(0, .35, t) * (1 - sstep(B, B + 2, t)), '3,2,12');
+        if (tb < 0) {
+          const tr = rngFor(Math.floor(t * 60)), amt = u * .006 * sstep(.7, B, t), jx = (tr() - .5) * amt * 2, jy = (tr() - .5) * amt * 2;
+          const kx = cx + jx, ky = cy + jy, kin = eBack(lin(0, .4, t));
+          c.globalCompositeOperation = 'lighter';
+          // energy streaks drawn in toward the King
+          for (const p of conv) {
+            const k = lin(p.off, B, t), r = K * .45 + u * p.far * (1 - eIn(k)), r0 = r + u * .09 * (1 - k);
+            seg(c, cx + Math.cos(p.a) * r0, cy + Math.sin(p.a) * r0, cx + Math.cos(p.a) * r, cy + Math.sin(p.a) * r, 1.5, pal[p.c], Math.sin(Math.PI * k) * .85);
+          }
+          // check: red pulses, like the in-check square
+          const pulse = PULSE.reduce((a, p) => a + Math.exp(-Math.max(0, t - p) * 6) * (t >= p ? 1 : 0), 0);
+          glow(c, kx, ky + K * .05, K * (.75 + .1 * pulse), '239,68,68', (.25 + .35 * pulse) * sstep(.2, .4, t), .2);
+          PULSE.forEach(p => { const k = lin(p, p + .6, t); if (k > 0 && k < 1) { ring(c, kx, ky, K * (.38 + .55 * eOut(k)), 3 * (1 - k) + 1, '248,113,113', (1 - k) * .85); ring(c, kx, ky, K * (.34 + .4 * eOut(k)), 1, '255,255,255', (1 - k) * .5); } });
+          c.globalCompositeOperation = 'source-over';
+          c.save(); c.translate(kx, ky); c.scale(kin, kin); c.globalAlpha = sstep(0, .15, t); c.drawImage(off, -K / 2, -K * .56, K, K); c.restore(); c.globalAlpha = 1;
+          // fractures spreading outward from the heart of the King
+          c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+          const X = p => kx + (p[0] - .5) * K, Y = p => ky + (p[1] - .56) * K;
+          for (const [a, b, i] of edges) {
+            const g = sstep(.85 + i * .22, 1.0 + i * .22, t); if (g <= 0) continue;
+            const bx = lerp(X(a), X(b), g), by = lerp(Y(a), Y(b), g);
+            seg(c, X(a), Y(a), bx, by, 5, '196,181,253', .25 * g); seg(c, X(a), Y(a), bx, by, 1.4, '255,255,255', .95 * g);
+          }
+          glow(c, kx, ky, K * (.15 + .5 * eIn(lin(1.1, B, t))), '255,255,255', .95 * eIn(lin(1.05, B, t)), 1);
+          S.flash(.25 * Math.pow(lin(B - .12, B, t), 2), '255,255,255');
+        } else {
+          const X0 = cx, Y0 = cy;
+          c.globalCompositeOperation = 'lighter';
+          glow(c, X0, Y0, u * (.15 + 1.5 * eOut(tb / .5)), pal[2], 1 - lin(.05, 1, tb), 1);
+          glow(c, X0, Y0, u * (.08 + .7 * eOut(tb / .35)), '255,255,255', 1 - lin(0, .45, tb), 1);
+          fan(c, X0, Y0, u * .06, Math.hypot(W, H), 22, tb * .35, .022 * (1 - sstep(0, 1.4, tb)) + .004, '255,255,255', .3 * (1 - lin(0, 1.5, tb)));
+          [['255,255,255', 0], [pal[1], .09], [pal[2], .2]].forEach(([col, d]) => { const k = lin(d, d + 1.4, tb); ring(c, X0, Y0, u * (.04 + 1.6 * eOut(k)), u * .028 * (1 - k) + 1.2, col, Math.pow(1 - k, 1.3)); });
+          // the King shatters
+          c.globalCompositeOperation = 'source-over';
+          for (const s of shards) {
+            const k = eOut(tb / 1.6), px = X0 + (s.mx - .5) * K + s.ux * s.sp * u * k, py = Y0 + (s.my - .56) * K + s.uy * s.sp * u * k + u * .28 * tb * tb, a = 1 - lin(.5, 1.7, tb);
+            if (a <= 0) continue;
+            c.save(); c.translate(px, py); c.rotate(s.spin * tb); c.globalAlpha = a;
+            c.beginPath(); s.pts.forEach((p, i) => { const x = (p[0] - s.mx) * K, y = (p[1] - s.my) * K; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath();
+            c.save(); c.clip(); c.drawImage(off, -s.mx * K, -s.my * K, K, K); c.restore();
+            c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgb(255,255,255)'; c.lineWidth = 1.3; c.globalAlpha = a * (1 - lin(0, .5, tb)); c.stroke(); c.globalCompositeOperation = 'source-over';
+            c.restore();
+          }
+          c.globalAlpha = 1; c.globalCompositeOperation = 'lighter';
+          sparkBurst(c, S, sparks, tb, 1.8, u * 1.15, pal, .12);
+          floaters(c, S, embers, t, tb, pal[2], 3, .7);
+          // confetti in the winner's colours
+          c.globalCompositeOperation = 'source-over';
+          for (const p of confetti) {
+            const k = 2.3, e = (1 - Math.exp(-k * tb)) / k, a = 1 - lin(2.3, 3.3, tb); if (a <= 0) break;
+            const x = X0 + Math.cos(p.a) * p.sp * u * 1.5 * e + Math.sin(tb * 3 + p.ph) * u * .02 * tb, y = Y0 + Math.sin(p.a) * p.sp * u * 1.5 * e + u * .2 * p.g * tb * tb;
+            c.save(); c.translate(x, y); c.rotate(p.spin * tb + p.ph); c.scale(1, Math.cos(tb * p.flip + p.ph)); c.globalAlpha = a; c.fillStyle = `rgb(${pal[p.c]})`; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); c.restore();
+          }
+          c.globalAlpha = 1;
+          S.flash(.85 * Math.pow(1 - lin(0, .22, tb), 1.4), '245,240,255');
+        }
+        if (tb < 0) S.cap(o.label || 'Checkmate', win(t, .3, B - .02, .15, .12), 'cap-white');
+      }
+    };
+  }
+  // ---------- engine ----------
+  let run = null, uid = 0;
+  const lastCls = {};
+  function setCls(node, cls, on) { const k = node.id + cls; if (lastCls[k] !== on) { lastCls[k] = on; node.classList.toggle(cls, on); } }
+
+  function fit(r) {
+    const cv = el('victory-canvas'), W = window.innerWidth, H = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, W * H > 1.4e6 ? 1.25 : 2);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    r.W = W; r.H = H; r.dpr = dpr; r.amp = clamp(W / 900, .55, 1.25);
+  }
+  const onResize = () => { if (run) fit(run); };
+
+  function shakeAmp(r, t) {
+    if (r.reduced) return 0;
+    const fx = r.fx, tb = t - fx.B; let a = fx.rumble(t);
+    for (const [tk, am] of fx.thumps) { const d = t - tk; if (d >= 0 && d < .5) a += am * Math.exp(-d * 16); }
+    if (tb >= 0 && tb < 2.4) a += fx.boomShake * Math.exp(-tb * 2.6);
+    return a * r.amp;
+  }
+
+  function boom(r) {
+    if (r.boomed) return; r.boomed = true;
+    const m = el('modal'); m.classList.remove('victory-pending'); m.classList.add('victory-reveal');
+    el('victory-hint').style.opacity = 0;
+  }
+
+  function render(r, t) {
+    const fx = r.fx, c = r.ctx, S = r.S, W = r.W, H = r.H;
+    S.t = t; S.tb = t - fx.B; S.W = W; S.H = H; S.u = Math.min(W, H); S.cx = W / 2; S.cy = H * .46;
+    S.stop = false; S.skipFlash = false; r.flashA = 0; r.capText = ''; r.capA = 0;
+    const amp = shakeAmp(r, t);
+    const ox = amp * (Math.sin(t * 71.3) + .6 * Math.sin(t * 113.1 + 2.1)) * .62, oy = amp * (Math.sin(t * 67.7 + 1.3) + .6 * Math.sin(t * 127.9 + 4.2)) * .62, rot = amp * Math.sin(t * 59.1 + .7) * .018;
+    c.setTransform(r.dpr, 0, 0, r.dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H);
+    c.save(); c.translate(ox, oy);
+    fx.draw(c, S);
+    c.restore();
+    if (window.SFX) SFX.tick(r, t); // sound cues ride the same clock
+    // the reveal happens in the same frame the explosion is drawn
+    if (!r.boomed && t >= fx.B) boom(r);
+    // camera shake for the page + win card
+    const tr = amp > .01 ? `${ox.toFixed(2)}px ${oy.toFixed(2)}px` : '', rt = amp > .01 ? `${rot.toFixed(3)}deg` : '';
+    for (const n of [r.app, r.card]) { n.style.translate = tr; n.style.rotate = rt; }
+    setCls(r.app, 'fx-timestop', S.stop); setCls(r.app, 'fx-timeskip', S.skipFlash);
+    if (r.flashA > .004) { r.flashEl.style.background = `rgb(${r.flashRGB})`; r.flashEl.style.opacity = Math.min(1, r.flashA); r.flashOn = true; }
+    else if (r.flashOn) { r.flashEl.style.opacity = 0; r.flashOn = false; }
+    if (r.capText !== r.capShown || r.capCls !== r.capClsShown) { r.capEl.textContent = r.capText; r.capEl.className = r.capCls || ''; r.capShown = r.capText; r.capClsShown = r.capCls; }
+    r.capEl.style.opacity = r.capA > .004 ? r.capA : 0; r.capEl.style.transform = `scale(${(1 + (1 - r.capA) * .08).toFixed(3)})`;
+    r.hintEl.style.opacity = (!r.boomed && fx.B > 3 && t > .9 && t < fx.B - .5) ? 1 : 0;
+  }
+
+  function finish(r) {
+    cancelAnimationFrame(r.raf);
+    r.ctx.setTransform(1, 0, 0, 1, 0, 0); r.ctx.clearRect(0, 0, r.cv.width, r.cv.height); r.cv.style.display = 'none';
+    for (const n of [r.app, r.card]) { n.style.translate = ''; n.style.rotate = ''; }
+    r.app.classList.remove('fx-timestop', 'fx-timeskip'); delete lastCls['app-rootfx-timestop']; delete lastCls['app-rootfx-timeskip'];
+    r.flashEl.style.opacity = 0; r.capEl.style.opacity = 0; r.hintEl.style.opacity = 0; r.done = true;
+    window.removeEventListener('resize', onResize);
+  }
+
+  function frame(now) {
+    const r = run; if (!r || r.done) return;
+    r.raf = requestAnimationFrame(frame);
+    if (r.t0 === null) r.t0 = now;
+    const t = (now - r.t0) / 1000 + r.offset;
+    try { render(r, t); } catch (e) { console.error('victory fx error', e); boom(r); finish(r); return; }
+    if (t > r.fx.T) finish(r);
+  }
+
+  function play(kind, opts) {
+    clear();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fx = ({ gojo: makeGojo, maho: makeMaho, diavolo: makeDiavolo }[kind] || makeGeneric)(opts);
+    const cv = el('victory-canvas'), m = el('modal');
+    const r = run = { id: ++uid, fx, cv, ctx: cv.getContext('2d'), t0: null, offset: 0, boomed: false, done: false, reduced, raf: 0,
+      app: el('app-root'), card: m.querySelector('.modal-card'), flashEl: el('victory-flash'), capEl: el('victory-caption'), hintEl: el('victory-hint'),
+      S: {}, flashA: 0, flashRGB: '255,255,255', flashOn: false, capText: '', capCls: '', capA: 0, capShown: null, capClsShown: null };
+    r.S.flash = (a, rgb) => { if (a > r.flashA) { r.flashA = a; r.flashRGB = rgb; } };
+    r.S.cap = (text, a, cls) => { r.capText = text; r.capA = a; r.capCls = cls; };
+    m.classList.add('victory-pending', 'fx-' + fx.kind);
+    el('modal-tag').textContent = fx.tag;
+    if (reduced) { setTimeout(() => { if (run === r) { boom(r); if (window.SFX) SFX.play('boom_' + fx.kind); } }, 120); return; }
+    cv.style.display = 'block'; fit(r);
+    window.addEventListener('resize', onResize);
+    r.raf = requestAnimationFrame(frame);
+    // failsafe: if animation frames are throttled (background tab) the card must still appear
+    r.failsafe = setTimeout(() => { if (run === r && !r.boomed) boom(r); }, (fx.B + 1.5) * 1000);
+  }
+
+  function skip() {
+    const r = run; if (!r || r.boomed || r.done || r.t0 === null) return;
+    const t = (performance.now() - r.t0) / 1000 + r.offset, target = r.fx.B - .15;
+    if (t < target) { r.offset += target - t; if (window.SFX) SFX.skip(r); }
+  }
+
+  function clear() {
+    const r = run; run = null;
+    if (r) { cancelAnimationFrame(r.raf); clearTimeout(r.failsafe); if (!r.done) finish(r); if (window.SFX) SFX.cut(r); }
+    const m = el('modal'); if (!m) return;
+    m.classList.remove('victory-pending', 'victory-reveal', 'fx-gojo', 'fx-maho', 'fx-diavolo', 'fx-generic');
+    const app = el('app-root'); app.style.translate = ''; app.style.rotate = ''; app.classList.remove('fx-timestop', 'fx-timeskip');
+    const card = m.querySelector('.modal-card'); card.style.translate = ''; card.style.rotate = '';
+    el('victory-canvas').style.display = 'none'; el('victory-flash').style.opacity = 0; el('victory-caption').style.opacity = 0; el('victory-hint').style.opacity = 0;
+    for (const k in lastCls) delete lastCls[k];
+  }
+
+  document.addEventListener('pointerdown', e => { if (run && !run.boomed && el('modal').contains(e.target)) skip(); });
+  document.addEventListener('keydown', e => { if (run && !run.boomed && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) { skip(); e.preventDefault(); } });
+
+  return { play, clear, skip };
+})();
+
+function showModal(ic, ti, su) {
+  const modal = document.getElementById('modal');
+  document.getElementById('modal-icon').textContent = ic; document.getElementById('modal-title').textContent = ti; document.getElementById('modal-sub').textContent = su;
+  Victory.clear();
+  modal.classList.remove('hidden'); modal.classList.add('flex');
+  if (ic === '🏆' || ic === '🏳️') Victory.play(gameEndingSpecial, { winner: /^White/.test(ti) ? 'w' : /^Black/.test(ti) ? 'b' : null, label: ic === '🏳️' ? 'Resignation' : /eliminated/.test(su) ? 'King Captured' : 'Checkmate' });
+}
+
+function checkGameOver() {
+  const t = game.turn(), opp = oppOf(t);
+  if (!hasKing(game,'b')) { isGameOver=true; showModal('🏆','White Wins!','Black King eliminated!'); return true; }
+  if (!hasKing(game,'w')) { isGameOver=true; showModal('🏆','Black Wins!','White King eliminated!'); return true; }
+  if (isSideCheckmated(game, t)) { isGameOver=true; showModal('🏆',`${cName(opp)} Wins!`,'Variant Checkmate!'); return true; }
+  if (!game.game_over()) return false;
+  isGameOver = true;
+  if (game.in_checkmate()) showModal('🏆',`${cName(opp)} Wins!`,'Checkmate!');
+  else showModal('🤝','Draw','Game ended in a draw.');
+  return true;
+}
+
+// ===================================================================
+// 7b. BOARD ABILITY FX — canvas over the board, one rAF loop, squares
+// resolved every frame so effects follow the board if it flips.
+// ===================================================================
+const BoardFX = (() => {
+  const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lin = (a, b, v) => clamp((v - a) / (b - a)), lerp = (a, b, t) => a + (b - a) * t;
+  const eOut = t => 1 - Math.pow(1 - clamp(t), 3), eIn = t => Math.pow(clamp(t), 3), eBack = t => { t = clamp(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+  const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  let cv = null, ctx = null, wrap = null, boardEl = null, fx = [], raf = 0, W = 0, dpr = 1, seedN = 1;
+  const sprites = new Map();
+  const sprite = rgb => { let s = sprites.get(rgb); if (s) return s; s = document.createElement('canvas'); s.width = s.height = 96; const x = s.getContext('2d'), g = x.createRadialGradient(48, 48, 0, 48, 48, 48); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, `rgba(${rgb},.95)`); g.addColorStop(.5, `rgba(${rgb},.3)`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(0, 0, 96, 96); sprites.set(rgb, s); return s; };
+  const add = () => { ctx.globalCompositeOperation = 'lighter'; }, norm = () => { ctx.globalCompositeOperation = 'source-over'; };
+  const glow = (x, y, r, rgb, a) => { if (a > .004 && r > .5) { ctx.globalAlpha = Math.min(1, a); ctx.drawImage(sprite(rgb), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; } };
+  const ring = (x, y, r, w, rgb, a) => { if (a > .004 && r > .5) { ctx.globalAlpha = Math.min(1, a); ctx.lineWidth = Math.max(.5, w); ctx.strokeStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; } };
+  const line = (x0, y0, x1, y1, w, rgb, a) => { if (a > .004) { ctx.globalAlpha = Math.min(1, a); ctx.lineWidth = Math.max(.4, w); ctx.strokeStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.globalAlpha = 1; } };
+  const wash = (rgb, a) => { if (a > .004) { ctx.globalAlpha = a; ctx.fillStyle = `rgb(${rgb})`; ctx.fillRect(0, 0, W, W); ctx.globalAlpha = 1; } };
+  const arcs = (x, y, r, w, rgb, a) => { if (a > .004) { ctx.globalAlpha = Math.min(1, a); ctx.lineWidth = w; ctx.strokeStyle = `rgb(${rgb})`; ctx.beginPath(); ctx.arc(x, y, r, -.75, .75); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, r, Math.PI - .75, Math.PI + .75); ctx.stroke(); ctx.globalAlpha = 1; } };
+  const text = (s, x, y, size, color, a) => {
+    if (a <= .01) return; ctx.save(); norm(); ctx.globalAlpha = Math.min(1, a); ctx.font = `800 ${Math.max(9, size) | 0}px Inter,system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(s).width; x = clamp(x, w / 2 + 4, W - w / 2 - 4); y = clamp(y, size, W - size);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(s, x, y); ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 12; ctx.fillText(s, x, y); ctx.restore();
+  };
+  const makeSparks = (n, seed) => { const R = rng(seed); return Array.from({ length: n }, () => ({ a: R() * TAU, sp: .35 + R() * .9, sz: 1 + R() * 2.2, c: Math.floor(R() * 3) })); };
+  const sparks = (x, y, list, t, life, reach, cols) => { if (t < 0 || t > life) return; const k = t / life; for (const p of list) { const d = reach * p.sp * eOut(k), d0 = reach * p.sp * eOut(Math.max(0, k - .07)); line(x + Math.cos(p.a) * d0, y + Math.sin(p.a) * d0, x + Math.cos(p.a) * d, y + Math.sin(p.a) * d, p.sz * (1 - k * .5), cols[p.c % cols.length], Math.pow(1 - k, 1.2)); } };
+  const SQ = s => { const { r, c } = toRC(s), cell = W / 8, vr = orientation === 'w' ? r : 7 - r, vc = orientation === 'w' ? c : 7 - c; return [(vc + .5) * cell, (vr + .5) * cell]; };
+  const wheel = (x, y, R, rot, a, rgb = '253,224,71') => {
+    if (a <= .01 || R < 1) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.moveTo(R * .3, 0); ctx.arc(0, 0, R * .3, 0, TAU);
+    for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4, ca = Math.cos(an), sa = Math.sin(an); ctx.moveTo(ca * R * .3, sa * R * .3); ctx.lineTo(ca * R * 1.22, sa * R * 1.22); ctx.moveTo(ca * R * 1.36 + R * .1, sa * R * 1.36); ctx.arc(ca * R * 1.36, sa * R * 1.36, R * .1, 0, TAU); }
+    for (const [w, al] of [[R * .3, .12], [R * .14, .3], [R * .06, 1]]) { ctx.lineWidth = w; ctx.globalAlpha = al * a; ctx.strokeStyle = `rgb(${rgb})`; ctx.stroke(); }
+    ctx.restore(); ctx.globalAlpha = 1;
+  };
+
+  const EFX = {
+    // Gojo: Blue + Red converge on Gojo, then a Hollow Purple beam erases the ray
+    purple({ from, line: ray, hits }) {
+      const sp = makeSparks(36, seedN++);
+      return { dur: 1.75, shake: t => t > .38 ? 8 * Math.exp(-(t - .38) * 5) : 0, draw(t) {
+        const C = W / 8, [fx0, fy0] = SQ(from), last = SQ(ray[ray.length - 1]);
+        let dx = last[0] - fx0, dy = last[1] - fy0; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L; const Lt = L + C * .6;
+        add(); ctx.lineCap = 'round';
+        if (t < .45) {
+          const k = eIn(lin(0, .38, t)), d = C * 1.15 * (1 - k), an = k * TAU * 1.2, a = lin(0, .08, t);
+          const bx = fx0 + Math.cos(Math.PI + an) * d, by = fy0 + Math.sin(Math.PI + an) * d, rx = fx0 + Math.cos(an) * d, ry = fy0 + Math.sin(an) * d;
+          glow(bx, by, C * .55, '96,165,250', a); glow(bx, by, C * .2, '219,234,254', a); glow(rx, ry, C * .55, '248,113,113', a); glow(rx, ry, C * .2, '254,226,226', a);
+        }
+        const core = lin(.3, .4, t) * (1 - lin(.9, 1.4, t));
+        glow(fx0, fy0, C * (.7 + .15 * Math.sin(t * 40)), '168,85,247', core); glow(fx0, fy0, C * .3, '255,255,255', core);
+        const head = eOut(lin(.38, .62, t)), th = C * .32 * lin(.38, .45, t) * (1 - lin(.8, 1.4, t));
+        if (th > .5) {
+          const hx = fx0 + dx * Lt * head, hy = fy0 + dy * Lt * head;
+          for (const [w, rgb, a] of [[th * 2.6, '126,34,206', .25], [th * 1.6, '168,85,247', .55], [th * .9, '233,213,255', .9], [th * .35, '255,255,255', 1]]) line(fx0, fy0, hx, hy, w, rgb, a);
+          glow(hx, hy, C * .75, '196,132,252', .9 * (1 - lin(.6, .75, t)));
+        }
+        hits.forEach(h => {
+          const [x, y] = SQ(h), d = clamp(Math.hypot(x - fx0, y - fy0) / Lt), tt = t - (.38 + .24 * (1 - Math.cbrt(1 - d)));
+          if (tt < 0) return; const k = lin(0, .6, tt);
+          ring(x, y, C * (.2 + .9 * eOut(k)), 3 * (1 - k) + 1, '233,213,255', 1 - k); glow(x, y, C * .9, '196,132,252', 1 - lin(0, .5, tt));
+          sparks(x, y, sp, tt, .7, C * 1.4, ['233,213,255', '168,85,247', '255,255,255']);
+        });
+        wash('126,34,206', .2 * lin(.38, .45, t) * (1 - lin(.6, 1.3, t)));
+      } };
+    },
+    // Gojo: Unlimited Void floods the board, then condenses onto the 3x3 domain
+    void({ center }) {
+      const R = rng(seedN++), stars = Array.from({ length: 130 }, () => ({ a: R() * TAU, r: Math.sqrt(R()), s: .5 + R() * 1.6, ph: R() * TAU }));
+      return { dur: 2.2, shake: t => t < .5 ? 4 * lin(0, .1, t) * (1 - lin(.1, .5, t)) : 0, draw(t) {
+        const C = W / 8, [x, y] = SQ(center), Rmax = W * 1.45, grow = eOut(lin(0, .5, t)), shrink = eIn(lin(1.05, 1.6, t));
+        const rad = lerp(lerp(C * .2, Rmax, grow), C * 1.55, shrink), a = 1 - lin(1.75, 2.2, t);
+        if (a <= 0) return;
+        ctx.save(); ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.clip();
+        const g = ctx.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, `rgba(49,46,129,${.92 * a})`); g.addColorStop(.6, `rgba(8,10,30,${.9 * a})`); g.addColorStop(1, `rgba(2,3,12,${.95 * a})`);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, W); add();
+        for (const s of stars) { const sr = s.r * W * .9, an = s.a + t * .35 * (1.2 - s.r); glow(x + Math.cos(an) * sr, y + Math.sin(an) * sr, s.s * 3.2, '191,219,254', (.45 + .55 * Math.sin(t * 5 + s.ph)) * .9 * a); }
+        for (let k = 0; k < 4; k++) { ctx.save(); ctx.translate(x, y); ctx.rotate(t * (.6 + k * .25) + k); ctx.scale(1, .42); ctx.globalAlpha = .35 * a; ctx.strokeStyle = k % 2 ? 'rgb(129,140,248)' : 'rgb(125,211,252)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, C * (.7 + k * .55), 0, TAU * .7); ctx.stroke(); ctx.restore(); }
+        glow(x, y, C * .5, '224,242,254', .7 * a);
+        ctx.restore(); add();
+        ring(x, y, rad, 3, '125,211,252', .9 * a); ring(x, y, rad + 4, 9, '99,102,241', .25 * a);
+        wash('224,242,254', .5 * (1 - lin(0, .25, t)));
+      } };
+    },
+    // Mahoraga: the Dharma Wheel appears over him and clicks a turn
+    adapt({ sq, piece }) {
+      const sp = makeSparks(26, seedN++);
+      return { dur: 1.5, shake: t => t > .12 ? 3.5 * Math.exp(-(t - .12) * 8) : 0, draw(t) {
+        const C = W / 8, [x, y] = SQ(sq), wy = y - C * .85 < C * .5 ? y + C * .85 : y - C * .85, R = C * .34 * eBack(lin(0, .18, t)), a = 1 - lin(1.15, 1.5, t), rot = Math.PI / 4 * eBack(lin(.14, .44, t));
+        add(); glow(x, wy, R * 2.6, '245,158,11', .6 * a); wheel(x, wy, R, rot, a); glow(x, wy, R * .5, '255,243,199', a);
+        const k = lin(.12, .8, t); ring(x, y, C * (.3 + .9 * eOut(k)), 3 * (1 - k) + .5, '253,224,71', (1 - k) * a);
+        glow(x, y, C * .85, '245,158,11', .5 * (1 - lin(.1, .7, t)));
+        sparks(x, wy, sp, t - .14, .7, C * 1.1, ['255,243,199', '253,224,71', '251,146,60']);
+        text(`ADAPTED · ${TNAMES[piece] || piece}`, x, y + C * .1 - C * .45 * eOut(lin(.15, 1.2, t)), C * .2, '#fde68a', a * lin(.12, .25, t));
+      } };
+    },
+    // Mahoraga capture: Sword of Extermination slash
+    slash({ sq }) {
+      const sp = makeSparks(24, seedN++);
+      return { dur: .8, shake: t => 4 * Math.exp(-t * 9), draw(t) {
+        const C = W / 8, [x, y] = SQ(sq), head = eOut(lin(0, .14, t)), w = C * .16 * (1 - lin(.15, .65, t)), a = 1 - lin(.5, .8, t);
+        add(); ctx.lineCap = 'round';
+        const x0 = x - C * .9, y0 = y - C * .7, x1 = x + C * .9, y1 = y + C * .7, hx = lerp(x0, x1, head), hy = lerp(y0, y1, head);
+        for (const [m, rgb, al] of [[3, '251,146,60', .3], [1.6, '253,224,71', .6], [.6, '255,251,235', 1]]) line(x0, y0, hx, hy, w * m + .5, rgb, al * a);
+        glow(x, y, C * .9, '253,224,71', .7 * (1 - lin(0, .4, t))); sparks(x, y, sp, t - .05, .6, C * 1.2, ['255,243,199', '253,224,71', '251,146,60']);
+      } };
+    },
+    // Doppio <-> Diavolo
+    kcSwitch({ sq, toDiavolo }) {
+      const sp = makeSparks(30, seedN++);
+      return { dur: 1.3, shake: t => toDiavolo && t < .45 ? 5 * (1 - lin(0, .45, t)) : 0, draw(t) {
+        const C = W / 8, [x, y] = SQ(sq), a = 1 - lin(.9, 1.3, t); add();
+        if (toDiavolo) {
+          glow(x, y, C * 1.6 * eOut(lin(0, .3, t)), '244,63,94', .8 * a);
+          const k = lin(0, .6, t); ring(x, y, C * (.2 + 1.5 * eOut(k)), 4 * (1 - k) + 1, '254,205,211', 1 - k);
+          sparks(x, y, sp, t, .8, C * 1.5, ['244,63,94', '254,226,226', '255,255,255']);
+          if (t < .45) { const g = rng(Math.floor(t * 30) + 3); for (let i = 0; i < 8; i++) { ctx.globalAlpha = .55 * (1 - t / .45); ctx.fillStyle = g() < .5 ? 'rgb(244,63,94)' : 'rgb(255,255,255)'; ctx.fillRect(x - C * 2 + g() * C, y + (g() - .5) * C * 2.4, C * (1.5 + g() * 2.5), 2 + g() * C * .12); } ctx.globalAlpha = 1; }
+          text('KING CRIMSON', x, y - C * .78, C * .2, '#fecdd3', lin(.05, .15, t) * a);
+        } else {
+          glow(x, y, C * .9, '251,113,133', .45 * a);
+          for (let i = 0; i < 3; i++) { const p = lin(i * .15, i * .15 + .75, t); if (p > 0 && p < 1) arcs(x, y, C * (.35 + .8 * eOut(p)), 2.5, '254,205,211', (1 - p) * .9); }
+          text('TURURURURU…', x, y - C * .78, C * .18, '#fecdd3', lin(.05, .15, t) * a);
+        }
+      } };
+    },
+    // Doppio pawn swap: a phone call links the two squares
+    swap({ from, to }) {
+      return { dur: 1.3, draw(t) {
+        const C = W / 8, [ax, ay] = SQ(from), [bx, by] = SQ(to), k = eOut(lin(0, .4, t)), a = 1 - lin(.9, 1.3, t), ex = lerp(ax, bx, k), ey = lerp(ay, by, k);
+        add(); ctx.lineCap = 'round'; line(ax, ay, ex, ey, 7, '16,185,129', .3 * a);
+        ctx.setLineDash([5, 6]); ctx.lineDashOffset = -t * 70; line(ax, ay, ex, ey, 2, '209,250,229', .9 * a); ctx.setLineDash([]);
+        for (let j = 0; j < 3; j++) { const p = (t * 1.5 + j / 3) % 1; glow(lerp(ax, bx, p * k), lerp(ay, by, p * k), C * .22, '110,231,183', a); }
+        [[ax, ay, 0], [bx, by, .25]].forEach(([x, y, d]) => { glow(x, y, C * .8, '16,185,129', .45 * a * lin(d, d + .1, t)); for (let i = 0; i < 2; i++) { const p = lin(d + i * .2, d + i * .2 + .7, t); if (p > 0 && p < 1) arcs(x, y, C * (.35 + .6 * eOut(p)), 2.2, '209,250,229', (1 - p)); } });
+      } };
+    },
+    // Epitaph: an eye opens, then the fated move flickers into place and locks
+    epitaph({ from, to }) {
+      return { dur: 1.9, draw(t) {
+        const C = W / 8, cx = W / 2, cy = W * .28, eA = lin(0, .15, t) * (1 - lin(.7, 1.0, t)), open = eOut(lin(.05, .35, t));
+        if (eA > .01) {
+          norm(); ctx.save(); ctx.globalAlpha = eA * .9; ctx.translate(cx, cy);
+          const ew = C * 1.5, eh = C * .75 * open;
+          ctx.beginPath(); ctx.moveTo(-ew, 0); ctx.quadraticCurveTo(0, -eh * 2, ew, 0); ctx.quadraticCurveTo(0, eh * 2, -ew, 0); ctx.closePath();
+          ctx.fillStyle = 'rgba(40,0,12,.9)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgb(251,113,133)'; ctx.stroke(); ctx.clip();
+          ctx.fillStyle = 'rgb(225,29,72)'; ctx.beginPath(); ctx.arc(0, 0, C * .5, 0, TAU); ctx.fill(); ctx.fillStyle = '#1a0006'; ctx.beginPath(); ctx.ellipse(0, 0, C * .12, C * .34, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-C * .16, -C * .16, C * .07, 0, TAU); ctx.fill();
+          ctx.restore(); add(); glow(cx, cy, C * 2, '244,63,94', .35 * eA);
+        }
+        if (!from || !to) return;
+        const [ax, ay] = SQ(from), [bx, by] = SQ(to), k = eOut(lin(.55, .95, t)), a = (1 - lin(1.45, 1.9, t)) * (Math.floor(t * 22) % 5 ? 1 : .35);
+        if (k <= 0) return; add(); ctx.lineCap = 'round';
+        const ex = lerp(ax, bx, k), ey = lerp(ay, by, k), ang = Math.atan2(by - ay, bx - ax);
+        line(ax, ay, ex, ey, 10, '244,63,94', .3 * a); line(ax, ay, ex, ey, 3.5, '254,205,211', a);
+        if (k > .97) { const hs = C * .28; line(ex, ey, ex - Math.cos(ang - .5) * hs, ey - Math.sin(ang - .5) * hs, 3.5, '254,205,211', a); line(ex, ey, ex - Math.cos(ang + .5) * hs, ey - Math.sin(ang + .5) * hs, 3.5, '254,205,211', a); }
+        glow(ax, ay, C * .6, '244,63,94', .5 * a);
+        const lk = eBack(lin(.9, 1.1, t)); if (lk > 0) { const s = C * .5 * (1.6 - .6 * lk), L = C * .16; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { line(bx + sx * s, by + sy * s, bx + sx * s - sx * L, by + sy * s, 3, '255,255,255', a); line(bx + sx * s, by + sy * s, bx + sx * s, by + sy * s - sy * L, 3, '255,255,255', a); }); glow(bx, by, C * .8, '244,63,94', .6 * a); }
+        text('FATE LOCKED', bx, by - C * .75, C * .17, '#fecdd3', lin(.95, 1.05, t) * a);
+      } };
+    },
+    // King Crimson: time is erased across the whole board
+    timeErase() {
+      const R = rng(seedN++), cracks = Array.from({ length: 14 }, (_, i) => { let an = i * TAU / 14 + (R() - .5) * .3, x = 0, y = 0; const pts = [[0, 0]]; for (let j = 0; j < 7; j++) { an += (R() - .5) * .7; x += Math.cos(an) * .1; y += Math.sin(an) * .1; pts.push([x, y]); } return pts; });
+      const setF = f => { if (boardEl.style.filter !== f) boardEl.style.filter = f; };
+      return { dur: 1.9, shake: t => t < 1.1 ? 1.2 * lin(.1, .3, t) : 7 * (1 - lin(1.1, 1.6, t)),
+        end() { boardEl.style.filter = ''; },
+        draw(t) {
+          setF(t < .1 ? 'invert(1) hue-rotate(180deg) contrast(1.2)' : t < 1.15 ? 'grayscale(1) contrast(1.3) brightness(.8)' : (t < 1.22 ? 'invert(1) hue-rotate(180deg)' : ''));
+          const cx = W / 2, cy = W / 2, Rc = W * .3 * eBack(lin(0, .25, t)), a = 1 - lin(1.15, 1.45, t);
+          norm(); wash('60,0,12', .4 * lin(0, .1, t) * (1 - lin(1.2, 1.8, t)));
+          add();
+          if (a > .01) {
+            ring(cx, cy, Rc, 4, '254,226,226', .9 * a); ring(cx, cy, Rc * 1.08, 1.5, '244,63,94', .7 * a);
+            for (let i = 0; i < 60; i++) { const an = i * TAU / 60, L = i % 5 ? .06 : .14; line(cx + Math.cos(an) * Rc * (1 - L), cy + Math.sin(an) * Rc * (1 - L), cx + Math.cos(an) * Rc, cy + Math.sin(an) * Rc, i % 5 ? 1 : 2.5, '255,255,255', .8 * a); }
+            const m = eIn(lin(.1, 1.1, t)) * 7;
+            for (let k = 6; k >= 0; k--) { const am = -Math.PI / 2 + TAU * (m - k * .035); line(cx, cy, cx + Math.cos(am) * Rc * .86, cy + Math.sin(am) * Rc * .86, 4 - k * .45, '244,63,94', (k ? .1 : 1) * a); }
+            const ah = -Math.PI / 2 + TAU * m / 12; line(cx, cy, cx + Math.cos(ah) * Rc * .52, cy + Math.sin(ah) * Rc * .52, 6, '254,226,226', a); glow(cx, cy, Rc * .18, '255,255,255', a);
+            text('TIME ERASED', cx, cy + Rc + W * .06, W * .045, '#fecdd3', lin(.15, .3, t) * a);
+          }
+          const cp = eOut(lin(1.1, 1.45, t)), ca = 1 - lin(1.4, 1.9, t);
+          if (cp > 0 && ca > 0) for (const pts of cracks) { ctx.beginPath(); ctx.moveTo(cx, cy); const n = Math.max(1, Math.floor(cp * (pts.length - 1))); for (let j = 1; j <= n; j++) ctx.lineTo(cx + pts[j][0] * W, cy + pts[j][1] * W); ctx.globalAlpha = ca * .35; ctx.strokeStyle = 'rgb(244,63,94)'; ctx.lineWidth = 7; ctx.stroke(); ctx.globalAlpha = ca; ctx.strokeStyle = 'rgb(255,255,255)'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.globalAlpha = 1; }
+          if (t > 1.1) { const k = lin(1.1, 1.7, t); ring(cx, cy, W * (.05 + .7 * eOut(k)), 5 * (1 - k) + 1, '244,63,94', 1 - k); }
+        } };
+    },
+    // Diavolo teleports into the Blind Spot
+    blindSpot({ from, to }) {
+      const sp = makeSparks(28, seedN++);
+      return { dur: 1.05, shake: t => t > .22 ? 4 * Math.exp(-(t - .22) * 8) : 0, draw(t) {
+        const C = W / 8, [ax, ay] = SQ(from), [bx, by] = SQ(to); add(); ctx.lineCap = 'round';
+        for (let i = 0; i < 4; i++) { const g = 1 - lin(i * .06, .45 + i * .06, t); glow(lerp(ax, bx, i * .12), lerp(ay, by, i * .12), C * .5, '244,63,94', .5 * g); }
+        const k = eOut(lin(.05, .22, t)), sa = 1 - lin(.25, .6, t);
+        line(ax, ay, lerp(ax, bx, k), lerp(ay, by, k), C * .22, '244,63,94', .4 * sa); line(ax, ay, lerp(ax, bx, k), lerp(ay, by, k), C * .06, '255,255,255', .9 * sa);
+        const tt = t - .22; if (tt > 0) { const q = lin(0, .7, tt); ring(bx, by, C * (.2 + 1.1 * eOut(q)), 4 * (1 - q) + 1, '254,205,211', 1 - q); glow(bx, by, C, '244,63,94', .8 * (1 - lin(0, .5, tt))); sparks(bx, by, sp, tt, .7, C * 1.3, ['244,63,94', '254,226,226', '255,255,255']); }
+        text('BLIND SPOT', bx, by - C * .75, C * .17, '#fecdd3', lin(.2, .3, t) * (1 - lin(.8, 1.05, t)));
+      } };
+    },
+    // Diavolo capture: the donut punch
+    donut({ sq }) {
+      return { dur: 1.1, shake: t => t > .28 ? 6 * Math.exp(-(t - .28) * 7) : 0, draw(t) {
+        const C = W / 8, [x, y] = SQ(sq), dr = C * (1.6 - 1.15 * eIn(lin(0, .28, t))), a = 1 - lin(.75, 1.1, t);
+        add(); ring(x, y, dr, C * .16, '244,63,94', .8 * a); ring(x, y, dr, C * .05, '255,255,255', a);
+        if (t > .28) {
+          const k = lin(.28, .9, t); norm(); const hr = C * .36 * eOut(lin(.28, .38, t)), g = ctx.createRadialGradient(x, y, 0, x, y, hr * 1.4);
+          g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.7, `rgba(0,0,0,${.9 * a})`); g.addColorStop(1, 'rgba(244,63,94,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, hr * 1.4, 0, TAU); ctx.fill();
+          add(); for (let i = 0; i < 16; i++) { const an = i * TAU / 16 + .2, r0 = C * (.5 + .5 * eOut(k)), r1 = r0 + C * .5 * (1 - k); line(x + Math.cos(an) * r0, y + Math.sin(an) * r0, x + Math.cos(an) * r1, y + Math.sin(an) * r1, 2, '255,255,255', (1 - k) * .9); }
+          ring(x, y, C * (.4 + 1.2 * eOut(k)), 3 * (1 - k) + .5, '251,113,133', 1 - k);
+        }
+      } };
+    },
+    // Doppio ambush: "No one shall know my identity!"
+    ambush({ sq }) {
+      const sp = makeSparks(34, seedN++);
+      return { dur: 1.5, shake: t => 6 * Math.exp(-t * 5), draw(t) {
+        const C = W / 8, [x, y] = SQ(sq), a = 1 - lin(1.1, 1.5, t); add();
+        [0, .12].forEach(d => { const k = lin(d, d + .8, t); ring(x, y, C * (.3 + 2 * eOut(k)), 5 * (1 - k) + 1, d ? '255,255,255' : '244,63,94', 1 - k); });
+        for (let i = 0; i < 12; i++) { const an = i * TAU / 12, k = eOut(lin(0, .3, t)), r1 = C * (.4 + 1.1 * k); line(x + Math.cos(an) * C * .35, y + Math.sin(an) * C * .35, x + Math.cos(an) * r1, y + Math.sin(an) * r1, 3 * (1 - lin(.2, .7, t)), '254,205,211', 1 - lin(.2, .7, t)); }
+        glow(x, y, C * 1.4, '244,63,94', .8 * (1 - lin(0, .6, t))); sparks(x, y, sp, t, .9, C * 1.7, ['244,63,94', '254,226,226', '255,255,255']);
+        [-1, 1].forEach((s, i) => text('ゴ', x + s * C * .9, y - C * (.3 + .5 * eOut(lin(.1, 1.3, t))) - i * C * .15, C * .4, '#fecdd3', lin(.08, .2, t) * a));
+        text('AMBUSH!', x, y + C * .8, C * .2, '#fecdd3', lin(.05, .15, t) * a);
+      } };
+    },
+    // Doppio promotes: Boss Ascension
+    ascend({ sq }) {
+      return { dur: 1.7, shake: t => t < .5 ? 3 * lin(0, .1, t) : 0, draw(t) {
+        const C = W / 8, [x, y] = SQ(sq), a = 1 - lin(1.2, 1.7, t), w = C * .8 * eOut(lin(0, .25, t)) * (1 - .5 * lin(.6, 1.7, t));
+        add(); const yy = clamp(y / W, .02, .98), g = ctx.createLinearGradient(0, 0, 0, W); g.addColorStop(0, 'rgba(244,63,94,0)'); g.addColorStop(clamp(yy - .2), `rgba(244,63,94,${.6 * a})`); g.addColorStop(yy, `rgba(255,255,255,${.95 * a})`); g.addColorStop(clamp(yy + .2), `rgba(244,63,94,${.6 * a})`); g.addColorStop(1, 'rgba(244,63,94,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - w / 2, 0, w, W); ctx.fillStyle = `rgba(255,255,255,${.6 * a})`; ctx.fillRect(x - w * .1, 0, w * .2, W);
+        for (let i = 0; i < 3; i++) { const k = lin(i * .2, i * .2 + .9, t); ring(x, y, C * (.3 + 1.3 * eOut(k)), 3 * (1 - k) + .5, '254,205,211', 1 - k); }
+        glow(x, y, C * 1.4, '244,63,94', .7 * a);
+        text('BOSS ASCENSION', x, y + C * .8, C * .19, '#fecdd3', lin(.1, .25, t) * a);
+      } };
+    }
+  };
+
+  function init() {
+    if (cv) return true;
+    cv = document.getElementById('board-fx'); if (!cv) return false;
+    ctx = cv.getContext('2d'); wrap = cv.parentElement; boardEl = document.getElementById('board'); return true;
+  }
+  function fit() { const w = cv.clientWidth; dpr = Math.min(2, window.devicePixelRatio || 1); W = w; const px = Math.round(w * dpr); if (cv.width !== px) { cv.width = px; cv.height = px; } }
+  function frame(now) {
+    raf = 0; if (!fx.length) return; fit();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, W);
+    let sh = 0;
+    fx = fx.filter(e => {
+      const t = Math.max(0, (now - e.t0) / 1000);
+      if (t > e.dur) { e.end && e.end(); return false; }
+      ctx.save(); ctx.lineCap = 'round';
+      try { e.draw(t); } catch (err) { console.error('board fx', err); ctx.restore(); e.end && e.end(); return false; }
+      ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      sh += e.shake ? e.shake(t) : 0; return true;
+    });
+    const s = Math.min(14, sh) * (W / 480);
+    wrap.style.translate = s > .05 ? `${(Math.sin(now * .071) * s * .7).toFixed(1)}px ${(Math.cos(now * .083) * s * .7).toFixed(1)}px` : '';
+    if (fx.length) raf = requestAnimationFrame(frame); else { ctx.clearRect(0, 0, W, W); wrap.style.translate = ''; }
+  }
+  function play(type, o = {}) {
+    if (window.SFX) SFX.fx(type, o);
+    if (!EFX[type] || !init() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try { const e = EFX[type](o); e.t0 = performance.now(); fx.push(e); } catch (err) { console.error('board fx', err); return; }
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  function clear() {
+    fx.forEach(e => e.end && e.end()); fx = [];
+    if (raf) cancelAnimationFrame(raf); raf = 0;
+    if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); }
+    if (wrap) wrap.style.translate = ''; if (boardEl) boardEl.style.filter = '';
+  }
+  return { play, clear };
+})();
+
+// 8. ROSTER & BUTTON BINDINGS
+function renderRoster() {
+  const list = document.getElementById('bot-list'); list.innerHTML = '';
+  BOTS.forEach(bot => {
+    const btn = document.createElement('button');
+    btn.className = `w-full text-left p-2 rounded-xl border transition flex items-start gap-2 ${bot.id===currentBot.id?'bg-purple-900/35 border-purple-500':'bg-[#1c202d] border-gray-800 hover:border-purple-500/40'}`;
+    btn.innerHTML = `<div class="w-8 h-8 rounded-lg bg-[#141720] border border-gray-700 flex items-center justify-center text-base shrink-0">${bot.avatar}</div><div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-1"><span class="font-bold text-xs text-white truncate">${bot.name}</span><span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">${bot.tag}</span></div><p class="text-[10px] text-gray-400 line-clamp-1 mt-0.5">${bot.desc}</p></div>`;
+    btn.onclick = () => { currentBot = bot; renderRoster(); resetGame(); };
+    list.appendChild(btn);
+  });
+}
+
+document.getElementById('btn-mode').onclick = () => { isTwoPlayer = !isTwoPlayer; resetGame(); };
+document.getElementById('btn-autoflip').onclick = () => { autoFlip = !autoFlip; if (autoFlip && !isGameOver) orientation = game.turn(); updateAllUI(); };
+document.getElementById('btn-maho').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; cfg[s].maho = !cfg[s].maho; resetGame(); };
+document.getElementById('btn-gojo').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; cfg[s].gojo = !cfg[s].gojo; resetGame(); };
+document.getElementById('btn-kc').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; cfg[s].kc = !cfg[s].kc; resetGame(); };
+
+['w','b'].forEach(c => {
+  document.getElementById(`pvp-${c}-maho`).onclick = () => { cfg[c].maho = !cfg[c].maho; resetGame(); };
+  document.getElementById(`pvp-${c}-gojo`).onclick = () => { cfg[c].gojo = !cfg[c].gojo; resetGame(); };
+  document.getElementById(`pvp-${c}-kc`).onclick = () => { cfg[c].kc = !cfg[c].kc; resetGame(); };
+});
+
+document.getElementById('btn-kc-switch').onclick = switchKcForm;
+document.getElementById('btn-kc-swap').onclick = () => { kcActionMode = kcActionMode==='swapPawn'?null:'swapPawn'; updateAllUI(); };
+document.getElementById('btn-kc-epitaph').onclick = triggerEpitaph;
+document.getElementById('btn-kc-erase').onclick = triggerTimeErase;
+document.getElementById('btn-kc-privacy').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; if (kc[s]) kc[s].privacyHidden = !kc[s].privacyHidden; updateAllUI(); };
+
+document.getElementById('btn-hp').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; if (gojo[s]?.active) { gojo[s].aimingPurple = !gojo[s].aimingPurple; selectedSq=null; legalTargets=[]; updateAllUI(); } };
+document.getElementById('btn-uv').onclick = activateVoid;
+document.getElementById('btn-resign').onclick = () => { if (isTwoPlayer && !isGameOver) { isGameOver=true; gameEndingSpecial=null; showModal('🏳️',`${cName(oppOf(game.turn()))} Wins!`,`${cName(game.turn())} resigned.`); } };
+document.getElementById('pvp-start-btn').onclick = resetGame;
+document.getElementById('btn-reset').onclick = resetGame;
+document.getElementById('modal-rematch').onclick = resetGame;
+document.getElementById('modal-close').onclick = () => { clearVictoryAnimation(); document.getElementById('modal').classList.add('hidden'); document.getElementById('modal').classList.remove('flex'); };
+document.getElementById('btn-flip').onclick = () => { orientation = orientation==='w'?'b':'w'; updateEvalBar(); renderBoard(); };
+document.getElementById('btn-side').onclick = () => { const old=playerColor; playerColor=oppOf(playerColor); cfg[playerColor]={...cfg[old]}; resetGame(); };
+
+// Sound toggle + unlock audio on the first interaction (browser autoplay rules)
+const soundBtn = document.getElementById('btn-sound');
+const syncSoundBtn = () => { const on = window.SFX && !SFX.muted(); soundBtn.textContent = on ? '🔊 Sound' : '🔇 Muted'; soundBtn.classList.toggle('is-on', !!on); };
+soundBtn.onclick = () => { if (!window.SFX) return; SFX.setMuted(!SFX.muted()); syncSoundBtn(); if (!SFX.muted()) SFX.play('move'); };
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => window.SFX && SFX.unlock(), { once: true, capture: true }));
+syncSoundBtn();
+
+renderRoster(); resetGame();
