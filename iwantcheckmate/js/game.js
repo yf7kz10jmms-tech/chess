@@ -14,110 +14,235 @@ const getPieceSvg = (c, t) => svgWrap(`<g fill="${c === 'w' ? '#FBF6EA' : '#231B
 const SIDE = c => c === 'w' ? { fill:'#FBF6EA', shade:'#D9CCB2', stroke:'#17131F' } : { fill:'#2A2140', shade:'#0E0B15', stroke:'#EFE7D6' };
 const animPhase = p => `animation-delay:-${((performance.now() / 1000) % p).toFixed(2)}s`;
 const pedestal = (c, accent) => { const s = SIDE(c); return `<path d="M10.5 36.5h24l1.8 4.3H8.7z" fill="${s.fill}" stroke="${s.stroke}" stroke-width="${c === 'w' ? 1.3 : .8}" stroke-linejoin="round"/><path d="M12.2 37.9h20.6" stroke="${accent}" stroke-width="1.1" stroke-linecap="round"/>`; };
+// ===================================================================
+// SPECIAL PIECE MODELS — drawn in the same 45×45 space as the chess set.
+// Idle animations keep their phase across re-renders (animPhase).
+// ===================================================================
 const getMahoSvg = (c, used = 0) => {
-  const s = SIDE(c), g = c === 'w' ? '#f59e0b' : '#fb7185', g2 = c === 'w' ? '#fde68a' : '#fecdd3', id = 'mh' + c, X = 22.5, Y = 8.6;
-  let spokes = '', knobs = '';
+  // Mahoraga: pale giant with head-wings over the eyes, the eight-handled Dharma Wheel overhead,
+  // and the Sword of Extermination bound to his right arm. Lit handles = adaptations used.
+  const w = c === 'w', id = 'mh' + c, s = SIDE(c);
+  const g = w ? '#f5a524' : '#fb7185', g2 = w ? '#fde68a' : '#fecdd3', g3 = w ? '#92400e' : '#9f1239';
+  const k0 = w ? '#FFFDF7' : '#41365A', k1 = w ? '#CDBFA6' : '#15101F', ln = w ? '#17131F' : '#EFE7D6', mk = w ? '#6B5A9E' : '#B9ACE6';
+  const X = 22.5, Y = 7.2, R = 5.1;
+  let spokes = '', handles = '';
   for (let i = 0; i < 8; i++) {
-    const a = -Math.PI / 2 + i * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a)
-    spokes += `<line x1="${(X+ca*1.9).toFixed(2)}" y1="${(Y+sa*1.9).toFixed(2)}" x2="${(X+ca*5.6).toFixed(2)}" y2="${(Y+sa*5.6).toFixed(2)}"/>`;
-    const lit = i < used;
-    knobs += `<line x1="${(X+ca*5.6).toFixed(2)}" y1="${(Y+sa*5.6).toFixed(2)}" x2="${(X+ca*7.2).toFixed(2)}" y2="${(Y+sa*7.2).toFixed(2)}"/><circle cx="${(X+ca*7.9).toFixed(2)}" cy="${(Y+sa*7.9).toFixed(2)}" r="${lit ? 1.35 : 1}" fill="${lit ? '#fff' : g}" stroke="${lit ? g : 'none'}" stroke-width=".6"/>`;
+    const a = -Math.PI / 2 + i * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a), px = r => (X + ca * r).toFixed(2), py = r => (Y + sa * r).toFixed(2);
+    spokes += `M${px(1.7)} ${py(1.7)}L${px(R)} ${py(R)}`;
+    const lit = i < used, hx = px(R + 2.05), hy = py(R + 2.05), rot = (a * 180 / Math.PI + 90).toFixed(1);
+    handles += `<path d="M${px(R)} ${py(R)}L${px(R + 1.45)} ${py(R + 1.45)}" stroke="${g}" stroke-width="1.05"/>`
+      + (lit ? `<circle cx="${hx}" cy="${hy}" r="1.75" fill="${g2}" opacity=".6"/>` : '')
+      + `<rect x="${(+hx - .8).toFixed(2)}" y="${(+hy - .55).toFixed(2)}" width="1.6" height="1.1" rx=".35" transform="rotate(${rot} ${hx} ${hy})" fill="${lit ? '#fff' : g}" stroke="${lit ? g : g3}" stroke-width=".4"/>`;
   }
-  return svgWrap(`<defs><radialGradient id="${id}a"><stop offset="0" stop-color="${g}" stop-opacity=".75"/><stop offset="1" stop-color="${g}" stop-opacity="0"/></radialGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.fill}"/><stop offset="1" stop-color="${s.shade}"/></linearGradient></defs>
+  const wing = (m) => { const f = x => (m ? 45 - x : x).toFixed(2); return `<path d="M${f(20.9)} 15.1C${f(19.3)} 13.8 ${f(18.2)} 12.1 ${f(17.4)} 10.1C${f(19.2)} 10.7 ${f(20.7)} 12.2 ${f(21.7)} 14.1Z" /><path d="M${f(20.7)} 16.5C${f(18.7)} 16.1 ${f(16.8)} 15.1 ${f(15.2)} 13.4C${f(17.3)} 13.4 ${f(19.3)} 14.2 ${f(21)} 15.5Z"/><path d="M${f(20.2)} 13.6L${f(18.4)} 11.4M${f(19.6)} 15.6L${f(16.9)} 14.1" fill="none" stroke="${mk}" stroke-width=".4"/>`; };
+  const limb = (d, wd) => `<path d="${d}" fill="none" stroke="${ln}" stroke-width="${wd + 1.1}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="url(#${id}k)" stroke-width="${wd}" stroke-linecap="round"/>`;
+  return svgWrap(`<defs>
+      <radialGradient id="${id}a"><stop offset="0" stop-color="${g}" stop-opacity=".7"/><stop offset="1" stop-color="${g}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k0}"/><stop offset="1" stop-color="${k1}"/></linearGradient>
+      <linearGradient id="${id}s" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${g3}"/><stop offset=".45" stop-color="${g2}"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    </defs>
     <circle class="sp-pulse" style="${animPhase(2.4)}" cx="${X}" cy="${Y}" r="11" fill="url(#${id}a)"/>
-    <g fill="url(#${id}b)" stroke="${s.stroke}" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M16.5 22.2 6.2 16.2l2.4 5.2-4.9 2.1 5.5 1.5-2.9 3.2 9.4-2.4z"/>
-      <path d="M28.5 22.2l10.3-6-2.4 5.2 4.9 2.1-5.5 1.5 2.9 3.2-9.4-2.4z"/>
-      <path d="M17.6 20.3h9.8l2.3 10.6-3 1.3h-8.4l-3-1.3z"/>
-      <path d="M14.6 31.4h15.8l2.7 5.1H11.9z"/>
-      <circle cx="22.5" cy="17.2" r="3.3"/>
+    <path d="M15.6 30.4H29.4L32.7 36.6H12.3Z" fill="url(#${id}k)" stroke="${ln}" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M18.6 31L17.3 36.4M22.5 31V36.4M26.4 31L27.7 36.4" stroke="${mk}" stroke-width=".55"/>
+    <path d="M16 21.3C18.2 20.2 26.8 20.2 29 21.3L29.8 25.2C29.2 27.6 28.6 29.3 28.3 30.6H16.7C16.4 29.3 15.8 27.6 15.2 25.2Z" fill="url(#${id}k)" stroke="${ln}" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M17.7 23.3Q20 24.9 22.2 23.5M22.8 23.5Q25 24.9 27.3 23.3M22.5 24.3V30.2M20.5 26.3H24.5M20.7 28.3H24.3" fill="none" stroke="${mk}" stroke-width=".5" stroke-linecap="round"/>
+    <path d="M16 30H29V31.7H16Z" fill="${g}" stroke="${g3}" stroke-width=".45"/><path d="M23.7 31.7L24.5 35.3" stroke="${g}" stroke-width="1" stroke-linecap="round"/><circle cx="24.6" cy="35.6" r=".6" fill="${g}"/>
+    ${limb('M14.7 23.5C13.5 25.6 13.1 27.8 13.4 30', 2.1)}<path d="M12.6 27.4L14.5 27.7" stroke="${g}" stroke-width="1.3" stroke-linecap="round"/><circle cx="13.45" cy="30.6" r="1.2" fill="url(#${id}k)" stroke="${ln}" stroke-width=".7"/>
+    <path d="M35.3 19.7L37.3 20.5L42.9 7.9L41.8 6.6Z" fill="${g}" opacity=".35" stroke="${g}" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M35.3 19.7L37.3 20.5L42.9 7.9L41.8 6.6Z" fill="url(#${id}s)" stroke="${g3}" stroke-width=".55" stroke-linejoin="round"/>
+    <path d="M36.5 19.8L42.3 7.3" stroke="#fff" stroke-width=".45" opacity=".85"/>
+    ${limb('M30.3 23.4C32.4 24.6 33.7 25.1 34.5 23.6C35 22.5 35.4 21.6 35.8 20.6', 2.1)}
+    <path d="M34.2 18.9L37.9 21.4" stroke="${g}" stroke-width="1.5" stroke-linecap="round"/><circle cx="35.9" cy="20.3" r="1.25" fill="url(#${id}k)" stroke="${ln}" stroke-width=".7"/>
+    <circle cx="15.9" cy="22.3" r="2.3" fill="url(#${id}k)" stroke="${ln}" stroke-width=".9"/><circle cx="29.1" cy="22.3" r="2.3" fill="url(#${id}k)" stroke="${ln}" stroke-width=".9"/>
+    <path d="M14.6 21.6Q15.9 20.6 17.2 21.6M27.8 21.6Q29.1 20.6 30.4 21.6" fill="none" stroke="${mk}" stroke-width=".45"/>
+    <path d="M21.3 18.9H23.7V20.9H21.3Z" fill="url(#${id}k)" stroke="${ln}" stroke-width=".6"/>
+    <circle cx="22.5" cy="16.3" r="3.1" fill="url(#${id}k)" stroke="${ln}" stroke-width=".9"/>
+    <path d="M21.5 18.2H23.5" stroke="${ln}" stroke-width=".55" stroke-linecap="round"/><path d="M22.5 13.4V14.6" stroke="${mk}" stroke-width=".6" stroke-linecap="round"/>
+    <g fill="url(#${id}k)" stroke="${ln}" stroke-width=".6" stroke-linejoin="round">${wing(false)}${wing(true)}</g>
+    <g class="maho-wheel" style="${animPhase(9)}" fill="none" stroke-linecap="round">
+      <circle cx="${X}" cy="${Y}" r="${R}" stroke="${g}" stroke-width="1.45"/><circle cx="${X}" cy="${Y}" r="${R - .95}" stroke="${g3}" stroke-width=".4" stroke-dasharray=".9 .7"/>
+      <path d="${spokes}" stroke="${g}" stroke-width=".95"/>${handles}
+      <circle cx="${X}" cy="${Y}" r="1.75" fill="${g2}" stroke="${g3}" stroke-width=".45"/><circle cx="${X}" cy="${Y}" r=".65" fill="${g3}"/>
     </g>
-    <path d="M20.5 17h1.3M23.2 17h1.3M19.4 24.3h6.2M19.9 27.4h5.2" stroke="${g}" stroke-width=".85" stroke-linecap="round"/>
-    <path d="M29 23.4l4.8 3.6" stroke="${s.stroke}" stroke-width="2.3" stroke-linecap="round"/>
-    <path d="M33.6 27.6 41.8 11.2" stroke="${g2}" stroke-width="2" stroke-linecap="round"/><path d="M33.6 27.6 41.8 11.2" stroke="${g}" stroke-width=".7" stroke-linecap="round"/>
-    <path d="M31.9 25.6l3.6 2.8" stroke="${g}" stroke-width="1.6" stroke-linecap="round"/>
-    <g class="maho-wheel" style="${animPhase(9)}" stroke="${g}" stroke-width="1.25" stroke-linecap="round" fill="none"><circle cx="${X}" cy="${Y}" r="5.6" stroke-width="1.5"/><circle cx="${X}" cy="${Y}" r="4.5" stroke-width=".45" stroke-dasharray="1 1"/>${spokes}${knobs}<circle cx="${X}" cy="${Y}" r="1.9" fill="${g2}"/></g>
     ${pedestal(c, g)}`);
 };
+
 const getGojoSvg = (c) => {
+  // Gojo Satoru: spiked white hair, blindfold, high-collared Jujutsu High uniform with the swirl button,
+  // his Domain hand sign, and Lapse: Blue / Reversal: Red orbiting inside Infinity.
   const id = 'gj' + c, line = c === 'w' ? '#0f172a' : '#7dd3fc';
-  return svgWrap(`<defs><radialGradient id="${id}b" cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#60a5fa"/><stop offset="1" stop-color="#1e3a8a"/></radialGradient><radialGradient id="${id}r" cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f87171"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient><radialGradient id="${id}a"><stop offset=".5" stop-color="#38bdf8" stop-opacity="0"/><stop offset=".86" stop-color="#38bdf8" stop-opacity=".38"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient><linearGradient id="${id}j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0b1120"/></linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbeafe"/></linearGradient></defs>
+  return svgWrap(`<defs>
+      <radialGradient id="${id}b" cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#60a5fa"/><stop offset="1" stop-color="#1e3a8a"/></radialGradient>
+      <radialGradient id="${id}r" cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f87171"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient>
+      <radialGradient id="${id}a"><stop offset=".5" stop-color="#38bdf8" stop-opacity="0"/><stop offset=".86" stop-color="#38bdf8" stop-opacity=".4"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0b1120"/></linearGradient>
+      <linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbeafe"/></linearGradient>
+      <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdebd9"/><stop offset="1" stop-color="#f1c9a9"/></linearGradient>
+    </defs>
     <circle class="sp-pulse" style="${animPhase(2.4)}" cx="22.5" cy="21.5" r="21" fill="url(#${id}a)"/>
     <circle class="gojo-aura" style="${animPhase(14)}" cx="22.5" cy="21.5" r="19.3" fill="none" stroke="#7dd3fc" stroke-width=".9" stroke-dasharray="3 2.4"/>
-    <path d="M12 36.6c.5-7.6 3.6-12 10.5-12.8 6.9.8 10 5.2 10.5 12.8z" fill="url(#${id}j)" stroke="${line}" stroke-width="1.2" stroke-linejoin="round"/>
-    <path d="M22.5 27v9.4M17.2 30.5l2.6 1M27.8 30.5l-2.6 1" stroke="#64748b" stroke-width=".7" stroke-linecap="round"/>
-    <path d="M17.9 21.3h9.2l-.6 4.7q-4 1.7-8 0z" fill="#0b1120" stroke="${line}" stroke-width="1" stroke-linejoin="round"/>
-    <circle cx="22.5" cy="15" r="5.6" fill="#fde7d4" stroke="#0f172a" stroke-width="1"/>
-    <path d="M16.4 15.4 14.2 7.8l3.6 2.4.3-5.6 3 3.6 1.4-5 1.6 5 3-3.4.2 5.4 3.6-2.2-2.1 7.4q-6.1-4.2-12.3 0z" fill="url(#${id}h)" stroke="#94a3b8" stroke-width=".85" stroke-linejoin="round"/>
-    <rect x="16.5" y="13.3" width="12" height="3.3" rx="1.3" fill="#0f172a"/><path d="M17.6 14.2h3" stroke="#475569" stroke-width=".5" stroke-linecap="round"/>
-    <path d="M21 18.9q1.5.7 3 0" stroke="#9a3412" stroke-width=".6" fill="none" stroke-linecap="round"/>
-    <circle class="sp-orb" style="${animPhase(1.8)}" cx="7.3" cy="20" r="2.7" fill="url(#${id}b)"/>
-    <circle class="sp-orb" style="animation-delay:-${(((performance.now() / 1000) + .9) % 1.8).toFixed(2)}s" cx="37.7" cy="20" r="2.7" fill="url(#${id}r)"/>
+    <circle class="gojo-aura gojo-aura-rev" style="${animPhase(20)}" cx="22.5" cy="21.5" r="17.6" fill="none" stroke="#c4b5fd" stroke-width=".45" stroke-dasharray=".6 1.6" opacity=".8"/>
+    <path d="M11.6 36.6C12 29 15.2 24.4 22.5 23.6 29.8 24.4 33 29 33.4 36.6Z" fill="url(#${id}j)" stroke="${line}" stroke-width="1.15" stroke-linejoin="round"/>
+    <path d="M15.6 27.6C14.7 30.4 14.4 33.4 14.8 36.4M29.4 27.6C30.3 30.4 30.6 33.4 30.2 36.4" fill="none" stroke="#475569" stroke-width=".6"/>
+    <path d="M22.5 27V36.4" stroke="#64748b" stroke-width="1.1" stroke-dasharray=".55 .55"/><path d="M22.5 27V36.4" stroke="#1e293b" stroke-width=".3"/>
+    <path d="M17.6 21.1H27.4L26.8 26.2Q22.5 27.9 18.2 26.2Z" fill="#0b1120" stroke="${line}" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M18.4 22.4Q22.5 23.3 26.6 22.4" fill="none" stroke="#334155" stroke-width=".45"/>
+    <circle cx="25.4" cy="24.4" r="1.05" fill="#fbbf24" stroke="#92400e" stroke-width=".35"/><path d="M25.4 24.4m-.45 0a.45.45 0 1 1 .45.45a.8.8 0 0 1-.8-.8" fill="none" stroke="#92400e" stroke-width=".3"/>
+    <path d="M26.2 30.9L30.4 30.2" stroke="#0b1120" stroke-width="1.7" stroke-linecap="round"/>
+    <ellipse cx="28.4" cy="29.3" rx="1.45" ry="1.75" fill="url(#${id}s)" stroke="#9a3412" stroke-width=".4"/>
+    <path d="M27.9 27.8L28.8 24.9M28.9 27.8L28 24.9" stroke="#9a3412" stroke-width="1.3" stroke-linecap="round"/><path d="M27.9 27.8L28.8 24.9M28.9 27.8L28 24.9" stroke="#fdebd9" stroke-width=".8" stroke-linecap="round"/>
+    <path d="M21.2 19.4H23.8V21.6H21.2Z" fill="url(#${id}s)"/>
+    <circle cx="22.5" cy="15" r="5.6" fill="url(#${id}s)" stroke="#0f172a" stroke-width=".9"/>
+    <path d="M15.2 15.6L12.8 8.6L16.6 10.6L16.4 5.2L19.8 8.4L21.4 3.4L23.6 7.6L26.6 3.8L27 8.6L30.6 6.6L29.4 11L32.2 10.8L29.8 15.6Q22.5 10.6 15.2 15.6Z" fill="#cbd5e1" stroke="#94a3b8" stroke-width=".55" stroke-linejoin="round"/>
+    <path d="M16.4 15.4 14.2 7.8l3.6 2.4.3-5.6 3 3.6 1.4-5 1.6 5 3-3.4.2 5.4 3.6-2.2-2.1 7.4q-6.1-4.2-12.3 0z" fill="url(#${id}h)" stroke="#94a3b8" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M18.2 9.8L19.5 12.4M22.6 6.8V11.2M26.7 9.2L25.4 12.2M20.4 8.4L21.1 11.6" stroke="#cbd5e1" stroke-width=".45" stroke-linecap="round"/>
+    <rect x="16.4" y="13.2" width="12.2" height="3.4" rx="1.3" fill="#0f172a"/><path d="M17.5 14.1H21.2" stroke="#475569" stroke-width=".5" stroke-linecap="round"/>
+    <path d="M28.4 14.3L31.1 16.6M28.4 15.3L30.5 18.1" stroke="#0f172a" stroke-width="1" stroke-linecap="round"/>
+    <path d="M21.1 18.9Q22.5 19.7 23.9 18.7" fill="none" stroke="#9a3412" stroke-width=".55" stroke-linecap="round"/>
+    <g class="sp-orb" style="${animPhase(1.8)}"><circle cx="7.3" cy="20" r="3.6" fill="none" stroke="#60a5fa" stroke-width=".4" stroke-dasharray=".8 .6"/><circle cx="7.3" cy="20" r="2.7" fill="url(#${id}b)"/><path d="M5.6 19.2Q7.3 17.6 9 19.6M5.9 21.2Q7.6 22.6 8.9 20.8" fill="none" stroke="#dbeafe" stroke-width=".4"/></g>
+    <g class="sp-orb" style="animation-delay:-${(((performance.now() / 1000) + .9) % 1.8).toFixed(2)}s"><path d="M37.7 15.6V16.6M37.7 23.4V24.4M33.3 20H34.3M41.1 20H42.1M34.6 16.9L35.3 17.6M40.1 22.4L40.8 23.1M40.8 16.9L40.1 17.6M35.3 22.4L34.6 23.1" stroke="#fca5a5" stroke-width=".5" stroke-linecap="round"/><circle cx="37.7" cy="20" r="2.7" fill="url(#${id}r)"/></g>
     ${pedestal(c, '#38bdf8')}`);
 };
+
 const getDiavoloSvg = (c) => {
-  const id = 'dv' + c;
-  return svgWrap(`<defs><radialGradient id="${id}a"><stop offset="0" stop-color="#f43f5e" stop-opacity=".6"/><stop offset="1" stop-color="#f43f5e" stop-opacity="0"/></radialGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbcfe8"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
-    <circle class="sp-pulse" style="${animPhase(2.4)}" cx="22.5" cy="19" r="19" fill="url(#${id}a)"/>
-    <g class="kc-aura" style="${animPhase(1.6)}" fill="none" stroke="#f43f5e" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M8.5 31c-2.3-6.6-1.2-12.6 4-15.8M36.5 31c2.3-6.6 1.2-12.6-4-15.8M13.6 8.6q8.9-6.4 17.8 0"/>
-      <path d="M7 32.5l1.5-1.5 1 2M38 32.5l-1.5-1.5-1 2" stroke-width=".9"/>
+  // Diavolo with King Crimson looming behind: lattice-patterned Stand head with Epitaph on its brow.
+  const id = 'dv' + c, w = c === 'w', mesh = w ? '#be123c' : '#fb7185';
+  return svgWrap(`<defs>
+      <radialGradient id="${id}a"><stop offset="0" stop-color="#f43f5e" stop-opacity=".6"/><stop offset="1" stop-color="#f43f5e" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbcfe8"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+      <linearGradient id="${id}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb7185" stop-opacity=".55"/><stop offset="1" stop-color="#9f1239" stop-opacity=".25"/></linearGradient>
+      <pattern id="${id}m" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H2.2M0 0V2.2" stroke="${mesh}" stroke-width=".38"/></pattern>
+      <pattern id="${id}l" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H1.8M0 0V1.8" stroke="#fda4af" stroke-width=".25"/></pattern>
+    </defs>
+    <circle class="sp-pulse" style="${animPhase(2.4)}" cx="22.5" cy="17" r="20" fill="url(#${id}a)"/>
+    <g class="kc-aura" style="${animPhase(1.6)}">
+      <path d="M15.4 10.8C15 5 18.3 1.4 22.5 1.4S30 5 29.6 10.8L27.9 12.6H17.1Z" fill="url(#${id}k)" stroke="#f43f5e" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M15.4 10.8C15 5 18.3 1.4 22.5 1.4S30 5 29.6 10.8L27.9 12.6H17.1Z" fill="url(#${id}l)" opacity=".8"/>
+      <ellipse cx="22.5" cy="4.3" rx="1.6" ry="1.05" fill="#fb7185" stroke="#881337" stroke-width=".35"/><circle cx="21.9" cy="4.2" r=".28" fill="#fff"/><circle cx="23.1" cy="4.2" r=".28" fill="#fff"/>
+      <path d="M8.4 31C6.6 24.2 8.2 18.2 13.4 15.2L16.6 16.6M36.6 31C38.4 24.2 36.8 18.2 31.6 15.2L28.4 16.6" fill="none" stroke="#f43f5e" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="7.9" cy="32" r="1.5" fill="url(#${id}k)" stroke="#f43f5e" stroke-width=".7"/><circle cx="37.1" cy="32" r="1.5" fill="url(#${id}k)" stroke="#f43f5e" stroke-width=".7"/>
     </g>
-    <path d="M13 36.6c.4-7.2 3.6-11.8 9.5-12.6 5.9.8 9.1 5.4 9.5 12.6z" fill="${c === 'w' ? '#ffe4e6' : '#1f0912'}" stroke="#e11d48" stroke-width="1.2" stroke-linejoin="round"/>
-    <path d="M16.5 29.5l6 6.5M19.5 26.4l7.4 9.8M25 25.6l5.4 7.4M16.4 34.2l6.3-8.4M21 36.4l6.6-9.4M26.4 36.4l3.8-5" stroke="#e11d48" stroke-width=".55" opacity=".75"/>
-    <circle cx="22.5" cy="16.2" r="5" fill="#fde7d4" stroke="#7f1d1d" stroke-width="1"/>
-    <path d="M17 17c-1.5-7.5 2-11 5.5-11s7 3.5 5.5 11l2.8 8.5-3.4-2.4-.6-6.2c-1.4-2.6-3.1-4.2-4.3-4.6-1.2.4-2.9 2-4.3 4.6l-.6 6.2-3.4 2.4z" fill="url(#${id}h)" stroke="#be185d" stroke-width=".9" stroke-linejoin="round"/>
-    <g fill="#3f6212"><circle cx="18.6" cy="11" r=".75"/><circle cx="26.5" cy="10.6" r=".75"/><circle cx="17.4" cy="19.8" r=".7"/><circle cx="27.8" cy="19.4" r=".7"/><circle cx="22.5" cy="7.6" r=".7"/><circle cx="16.2" cy="23.4" r=".6"/><circle cx="28.8" cy="23.2" r=".6"/><circle cx="20.4" cy="8.6" r=".5"/><circle cx="24.8" cy="8.4" r=".5"/></g>
-    <ellipse cx="22.5" cy="13.5" rx="1.75" ry="1.15" fill="#fb7185" stroke="#7f1d1d" stroke-width=".5"/><circle cx="21.85" cy="13.35" r=".32" fill="#fff"/><circle cx="23.15" cy="13.35" r=".32" fill="#fff"/>
-    <path d="M20.2 16.7l1.3-.3M24.8 16.7l-1.3-.3" stroke="#7f1d1d" stroke-width=".8" stroke-linecap="round"/><path d="M21.3 19.3h2.4" stroke="#9f1239" stroke-width=".6" stroke-linecap="round"/>
+    <path d="M13 36.6c.4-7.2 3.6-11.8 9.5-12.6 5.9.8 9.1 5.4 9.5 12.6z" fill="${w ? '#fde4d8' : '#2a0c16'}" stroke="#e11d48" stroke-width="1.15" stroke-linejoin="round"/>
+    <path d="M13 36.6c.4-7.2 3.6-11.8 9.5-12.6 5.9.8 9.1 5.4 9.5 12.6z" fill="url(#${id}m)"/>
+    <path d="M19.6 24.6Q22.5 27.4 25.4 24.6" fill="none" stroke="#e11d48" stroke-width=".7"/>
+    <path d="M13.6 34.6H31.4" stroke="#4c0519" stroke-width="1.3"/><circle cx="22.5" cy="34.6" r=".7" fill="#fbbf24"/>
+    <path d="M21.4 20.8H23.6V23.4H21.4Z" fill="#fde7d4"/>
+    <circle cx="22.5" cy="16.2" r="5" fill="#fde7d4" stroke="#7f1d1d" stroke-width=".95"/>
+    <path d="M17 17c-1.5-7.5 2-11 5.5-11s7 3.5 5.5 11l2.8 8.5-3.4-2.4-.6-6.2c-1.4-2.6-3.1-4.2-4.3-4.6-1.2.4-2.9 2-4.3 4.6l-.6 6.2-3.4 2.4z" fill="url(#${id}h)" stroke="#be185d" stroke-width=".85" stroke-linejoin="round"/>
+    <path d="M16.6 20.4C15.2 22.6 14.4 24.8 14.6 27.2M28.4 20.4C29.8 22.6 30.6 24.8 30.4 27.2M18.4 10.2Q20.4 8.4 22.5 8.8" fill="none" stroke="#f9a8d4" stroke-width=".5" stroke-linecap="round"/>
+    <g fill="#365314"><circle cx="18.6" cy="11" r=".75"/><circle cx="26.5" cy="10.6" r=".75"/><circle cx="17.4" cy="19.8" r=".7"/><circle cx="27.8" cy="19.4" r=".7"/><circle cx="22.5" cy="7.6" r=".7"/><circle cx="16.2" cy="23.4" r=".6"/><circle cx="28.8" cy="23.2" r=".6"/><circle cx="20.4" cy="8.6" r=".5"/><circle cx="24.8" cy="8.4" r=".5"/><circle cx="15.9" cy="16.4" r=".5"/><circle cx="29.2" cy="16.1" r=".5"/></g>
+    <path d="M20.1 16.7l1.4-.45M24.9 16.7l-1.4-.45" stroke="#7f1d1d" stroke-width=".85" stroke-linecap="round"/>
+    <path d="M20.4 15.4l1.3-.5M24.6 15.4l-1.3-.5" stroke="#9f1239" stroke-width=".45" stroke-linecap="round"/>
+    <path d="M21.3 19.3q1.2.5 2.4 0" fill="none" stroke="#9f1239" stroke-width=".65" stroke-linecap="round"/>
     ${pedestal(c, '#f43f5e')}`);
 };
 
-// Giorno Giovanna — Golden Experience (base) and Gold Experience Requiem (awakened)
+const getDoppioSvg = (c) => {
+  // Vinegar Doppio, exposed: curly pink hair, open-knit sweater, taking a call on whatever he's holding.
+  const id = 'dp' + c, w = c === 'w';
+  return svgWrap(`<defs>
+      <radialGradient id="${id}a"><stop offset="0" stop-color="#fb7185" stop-opacity=".45"/><stop offset="1" stop-color="#fb7185" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fda4af"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
+      <pattern id="${id}k" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".45" fill="${w ? '#7c3aed' : '#2e1065'}" opacity=".55"/></pattern>
+    </defs>
+    <circle class="sp-pulse" style="${animPhase(2.4)}" cx="22.5" cy="20" r="17" fill="url(#${id}a)"/>
+    <path d="M13.4 36.6c.4-6.8 3.6-11 9.1-11.8 5.5.8 8.7 5 9.1 11.8z" fill="${w ? '#c4b5fd' : '#4c1d95'}" stroke="#6d28d9" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M13.4 36.6c.4-6.8 3.6-11 9.1-11.8 5.5.8 8.7 5 9.1 11.8z" fill="url(#${id}k)"/>
+    <path d="M19.4 25.4Q22.5 28 25.6 25.4" fill="none" stroke="#6d28d9" stroke-width=".8"/>
+    <path d="M21.4 21H23.6V24H21.4Z" fill="#fde7d4"/>
+    <circle cx="22.5" cy="16.6" r="4.8" fill="#fde7d4" stroke="#7f1d1d" stroke-width=".9"/>
+    <path d="M17.6 16.8C17 11.2 19.4 8.8 22.5 8.8S28 11.2 27.4 16.8C26.8 14.2 25.4 12.8 24 12.4 23 13.2 21.6 13.2 20.6 12.6 19.4 13.2 18.2 14.6 17.6 16.8Z" fill="url(#${id}h)" stroke="#9f1239" stroke-width=".8" stroke-linejoin="round"/>
+    <g fill="url(#${id}h)" stroke="#9f1239" stroke-width=".55"><circle cx="19.4" cy="9.6" r="1.4"/><circle cx="22.5" cy="8.4" r="1.5"/><circle cx="25.6" cy="9.6" r="1.4"/><circle cx="17.9" cy="12" r="1.1"/></g>
+    <ellipse cx="20.7" cy="16.7" rx=".95" ry="1.15" fill="#fff" stroke="#7f1d1d" stroke-width=".35"/><ellipse cx="24.3" cy="16.7" rx=".95" ry="1.15" fill="#fff" stroke="#7f1d1d" stroke-width=".35"/>
+    <circle cx="20.8" cy="16.9" r=".45" fill="#1f2937"/><circle cx="24.2" cy="16.9" r=".45" fill="#1f2937"/>
+    <path d="M19.8 15.1l1.6.3M25.2 15.1l-1.6.3" stroke="#9f1239" stroke-width=".45" stroke-linecap="round"/>
+    <ellipse cx="19.3" cy="18.6" rx=".8" ry=".4" fill="#fda4af" opacity=".7"/><ellipse cx="25.7" cy="18.6" rx=".8" ry=".4" fill="#fda4af" opacity=".7"/>
+    <path d="M21.6 19.6q.9.6 1.8 0" fill="none" stroke="#9f1239" stroke-width=".55" stroke-linecap="round"/>
+    <path d="M27.8 12.4C29.6 12.2 30.4 13.4 30 15L29.2 18.4C28.8 20 27.4 20.8 26 20.2" fill="none" stroke="#881337" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M27.8 12.4C29.6 12.2 30.4 13.4 30 15L29.2 18.4C28.8 20 27.4 20.8 26 20.2" fill="none" stroke="#fb7185" stroke-width="1.7" stroke-linecap="round"/>
+    <ellipse cx="29.3" cy="20.6" rx="1.4" ry="1.7" fill="#fde7d4" stroke="#7f1d1d" stroke-width=".45"/>
+    <path d="M31.6 11.4q1.2 1.4 0 2.8M33 10.4q2 2.4 0 4.8" fill="none" stroke="#fecdd3" stroke-width=".55" stroke-linecap="round" class="sp-pulse" style="${animPhase(.8)}"/>
+    ${pedestal(c, '#fb7185')}`);
+};
+
 const getGiornoSvg = (c, req = false) => {
   const id = 'gi' + c + (req ? 'r' : '');
-  if (!req) return svgWrap(`<defs><radialGradient id="${id}a"><stop offset="0" stop-color="#facc15" stop-opacity=".55"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset="1" stop-color="#be185d"/></linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset="1" stop-color="#eab308"/></linearGradient></defs>
+  const bug = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><circle r="1.15" fill="#dc2626" stroke="#111" stroke-width=".4"/><path d="M0 -1.15V1.15" stroke="#111" stroke-width=".35"/><circle cy="-1.2" r=".45" fill="#111"/><circle cx="-.5" cy=".35" r=".25" fill="#111"/><circle cx=".5" cy=".35" r=".25" fill="#111"/><ellipse cx="-.35" cy="-.55" rx=".3" ry=".15" fill="#fff" opacity=".6"/></g>`;
+  if (!req) {
+    // Giorno Giovanna: three cornet curls, long braid, pink suit with heart cut-outs and ladybug brooches,
+    // Golden Experience watching over his shoulder.
+    return svgWrap(`<defs>
+      <radialGradient id="${id}a"><stop offset="0" stop-color="#facc15" stop-opacity=".55"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset="1" stop-color="#be185d"/></linearGradient>
+      <linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset="1" stop-color="#eab308"/></linearGradient>
+      <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef3c7" stop-opacity=".85"/><stop offset="1" stop-color="#ca8a04" stop-opacity=".35"/></linearGradient>
+    </defs>
     <circle class="sp-pulse" style="${animPhase(2.4)}" cx="22.5" cy="20" r="19" fill="url(#${id}a)"/>
-    <path d="M27.5 15.5c2.6 1.5 2.4 4.2 1.6 6.4-.7 1.9-.4 3.6.8 5.1" fill="none" stroke="#a16207" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M27.5 15.5c2.6 1.5 2.4 4.2 1.6 6.4-.7 1.9-.4 3.6.8 5.1" fill="none" stroke="#fde047" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1.6 .9"/>
+    <g class="kc-aura" style="${animPhase(2.2)}">
+      <path d="M8.8 18.6C8.4 13.4 10.6 10.2 13.6 10.2S18.8 13.4 18.4 18.6L17 21.6H10.2Z" fill="url(#${id}g)" stroke="#ca8a04" stroke-width=".7" stroke-linejoin="round"/>
+      <path d="M10.6 15.4l1.6.5M16.6 15.4l-1.6.5" stroke="#0e7490" stroke-width=".7" stroke-linecap="round"/>
+      <path d="M11.2 12.2l-1.4-1.6M16 12.2l1.4-1.6" stroke="#ca8a04" stroke-width=".6"/>${bug(13.6, 12.6, .55)}
+      <path d="M7.4 30C6.6 25.6 7.6 22.6 10.6 21.2M18 21.6L19.6 23" fill="none" stroke="#ca8a04" stroke-width=".9" stroke-linecap="round" opacity=".8"/>
+    </g>
+    <path d="M27.5 15.5c2.6 1.5 2.4 4.2 1.6 6.4-.7 1.9-.4 3.6.8 5.1" fill="none" stroke="#a16207" stroke-width="2.7" stroke-linecap="round"/>
+    <path d="M27.5 15.5c2.6 1.5 2.4 4.2 1.6 6.4-.7 1.9-.4 3.6.8 5.1" fill="none" stroke="#fde047" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1.5 .8"/>
+    <circle cx="29.9" cy="27.3" r=".75" fill="#f472b6" stroke="#9d174d" stroke-width=".3"/>
     <path d="M12.5 36.6c.4-7.6 3.6-12.2 10-13 6.4.8 9.6 5.4 10 13z" fill="url(#${id}s)" stroke="#831843" stroke-width="1.15" stroke-linejoin="round"/>
-    <path d="M19.2 23.9l3.3 6.6 3.3-6.6" fill="none" stroke="#831843" stroke-width=".9" stroke-linejoin="round"/>
-    <path d="M18.3 29.3c-.9-1.1.4-2.4 1.3-1.4.9-1 2.2.3 1.3 1.4l-1.3 1.3zM24.1 29.3c-.9-1.1.4-2.4 1.3-1.4.9-1 2.2.3 1.3 1.4l-1.3 1.3z" fill="#fde7d4" stroke="#831843" stroke-width=".5"/>
-    <circle cx="22.5" cy="25.2" r="1.35" fill="#dc2626" stroke="#111" stroke-width=".45"/><path d="M22.5 23.85v2.7" stroke="#111" stroke-width=".4"/><circle cx="21.95" cy="25.55" r=".28" fill="#111"/><circle cx="23.05" cy="25.55" r=".28" fill="#111"/><circle cx="22.5" cy="23.95" r=".45" fill="#111"/>
-    <circle cx="22.5" cy="16" r="5" fill="#fde7d4" stroke="#713f12" stroke-width="1"/>
+    <path d="M19.2 23.9l3.3 6.6 3.3-6.6" fill="none" stroke="#fde047" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M19.2 23.9l3.3 6.6 3.3-6.6" fill="none" stroke="#831843" stroke-width=".4" stroke-linejoin="round"/>
+    <path d="M22.5 30.6V36.4M16.4 31.6L15.6 36.2M28.6 31.6L29.4 36.2" stroke="#9d174d" stroke-width=".5"/>
+    <path d="M17.6 29.6c-.9-1.1.4-2.4 1.3-1.4.9-1 2.2.3 1.3 1.4l-1.3 1.3zM24.8 29.6c-.9-1.1.4-2.4 1.3-1.4.9-1 2.2.3 1.3 1.4l-1.3 1.3z" fill="#fde7d4" stroke="#831843" stroke-width=".5"/>
+    ${bug(22.5, 25.3, .95)}${bug(17.4, 33.2, .7)}${bug(27.6, 33.2, .7)}
+    <path d="M21.4 21H23.6V23.6H21.4Z" fill="#fde7d4"/>
+    <circle cx="22.5" cy="16" r="5" fill="#fde7d4" stroke="#713f12" stroke-width=".95"/>
     <path d="M17.3 16.2c-.6-5.6 2.2-8.4 5.2-8.4s5.8 2.8 5.2 8.4c-.4-2.4-1.6-4-2.8-4.6-1.6.5-3.3.5-4.9 0-1.2.6-2.3 2.2-2.7 4.6z" fill="url(#${id}h)" stroke="#a16207" stroke-width=".85" stroke-linejoin="round"/>
-    <g fill="url(#${id}h)" stroke="#a16207" stroke-width=".7"><circle cx="20.4" cy="11.9" r="1.25"/><circle cx="22.5" cy="11.3" r="1.25"/><circle cx="24.6" cy="11.9" r="1.25"/></g>
-    <g fill="none" stroke="#a16207" stroke-width=".45"><path d="M20.4 11.3a.6.6 0 1 1-.1 1.2"/><path d="M22.5 10.7a.6.6 0 1 1-.1 1.2"/><path d="M24.6 11.3a.6.6 0 1 1-.1 1.2"/></g>
-    <path d="M20.2 16.6h1.4M23.4 16.6h1.4" stroke="#365314" stroke-width=".85" stroke-linecap="round"/><path d="M21.6 19.2q.9.4 1.8 0" fill="none" stroke="#9a3412" stroke-width=".55" stroke-linecap="round"/>
+    <path d="M18.6 10.4Q20.4 8.8 22.5 8.8M26.8 13.4Q26.4 11.2 24.8 10.2" fill="none" stroke="#fef9c3" stroke-width=".5" stroke-linecap="round"/>
+    <g fill="url(#${id}h)" stroke="#a16207" stroke-width=".7"><circle cx="20.3" cy="11.9" r="1.3"/><circle cx="22.5" cy="11.2" r="1.35"/><circle cx="24.7" cy="11.9" r="1.3"/></g>
+    <g fill="none" stroke="#a16207" stroke-width=".45" stroke-linecap="round"><path d="M20.3 11.9m-.7 0a.7.7 0 1 1 .7.7a.35.35 0 0 1-.35-.35"/><path d="M22.5 11.2m-.75 0a.75.75 0 1 1 .75.75a.35.35 0 0 1-.35-.35"/><path d="M24.7 11.9m-.7 0a.7.7 0 1 1 .7.7a.35.35 0 0 1-.35-.35"/></g>
+    <path d="M19.9 15.3l1.6-.3M25.1 15.3l-1.6-.3" stroke="#a16207" stroke-width=".5" stroke-linecap="round"/>
+    <ellipse cx="20.9" cy="16.7" rx=".8" ry=".55" fill="#fff"/><ellipse cx="24.1" cy="16.7" rx=".8" ry=".55" fill="#fff"/>
+    <circle cx="21" cy="16.75" r=".38" fill="#0e7490"/><circle cx="24" cy="16.75" r=".38" fill="#0e7490"/>
+    <path d="M21.6 19.2q.9.4 1.8 0" fill="none" stroke="#9a3412" stroke-width=".55" stroke-linecap="round"/>
     ${pedestal(c, '#facc15')}`);
+  }
+  // Gold Experience Requiem: the Arrow's beetle crowning the brow, radiant halo, ladybug-studded armour.
   let rays = '';
-  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, ca = Math.cos(a), sa = Math.sin(a); rays += `<line x1="${(22.5 + ca * 10.4).toFixed(2)}" y1="${(13 + sa * 10.4).toFixed(2)}" x2="${(22.5 + ca * 12.9).toFixed(2)}" y2="${(13 + sa * 12.9).toFixed(2)}"/>`; }
-  const bug = (x, y) => `<circle cx="${x}" cy="${y}" r="1.15" fill="#dc2626" stroke="#111" stroke-width=".4"/><path d="M${x} ${y - 1.15}v2.3" stroke="#111" stroke-width=".35"/><circle cx="${x}" cy="${y - 1.2}" r=".4" fill="#111"/>`;
-  return svgWrap(`<defs><radialGradient id="${id}a"><stop offset="0" stop-color="#fde047" stop-opacity=".8"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset=".5" stop-color="#facc15"/><stop offset="1" stop-color="#a16207"/></linearGradient></defs>
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, ca = Math.cos(a), sa = Math.sin(a); rays += `<line x1="${(22.5 + ca * 10.4).toFixed(2)}" y1="${(13 + sa * 10.4).toFixed(2)}" x2="${(22.5 + ca * (i % 2 ? 12.2 : 13.2)).toFixed(2)}" y2="${(13 + sa * (i % 2 ? 12.2 : 13.2)).toFixed(2)}"/>`; }
+  return svgWrap(`<defs>
+      <radialGradient id="${id}a"><stop offset="0" stop-color="#fde047" stop-opacity=".8"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset=".5" stop-color="#facc15"/><stop offset="1" stop-color="#a16207"/></linearGradient>
+      <linearGradient id="${id}e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fbbf24"/></linearGradient>
+    </defs>
     <circle class="sp-pulse" style="${animPhase(2.4)}" cx="22.5" cy="17" r="21" fill="url(#${id}a)"/>
-    <g class="gi-rays" style="${animPhase(10)}" stroke="#fde047" stroke-width=".85" stroke-linecap="round" opacity=".8">${rays}</g>
+    <g class="gi-rays" style="${animPhase(10)}" stroke="#fde047" stroke-width=".85" stroke-linecap="round" opacity=".85">${rays}</g>
     <circle class="gojo-aura" style="${animPhase(14)}" cx="22.5" cy="13" r="9.4" fill="none" stroke="#fde047" stroke-width="1" stroke-dasharray="2.2 1.6"/>
     <path d="M11.8 36.6c.3-6.8 2.6-10.9 6.4-12.4l4.3 2.2 4.3-2.2c3.8 1.5 6.1 5.6 6.4 12.4z" fill="url(#${id}g)" stroke="#713f12" stroke-width="1.15" stroke-linejoin="round"/>
     <path d="M14.4 25.5c-1.9-.2-3.3.9-3.6 2.7M30.6 25.5c1.9-.2 3.3.9 3.6 2.7" fill="none" stroke="#713f12" stroke-width="1.6" stroke-linecap="round"/>
-    <path d="M22.5 26.4v10.2M18 30.4l4.5 2.4 4.5-2.4" fill="none" stroke="#a16207" stroke-width=".8"/>
-    ${bug(16.4, 28)}${bug(28.6, 28)}${bug(22.5, 34)}
+    <path d="M22.5 26.4v10.2M18 30.4l4.5 2.4 4.5-2.4M15.6 34.2h4.2M25.2 34.2h4.2" fill="none" stroke="#a16207" stroke-width=".75"/>
+    <path d="M19.8 27.8l2.7 1.5 2.7-1.5" fill="none" stroke="#fef9c3" stroke-width=".45"/>
+    ${bug(16.4, 28, 1)}${bug(28.6, 28, 1)}${bug(22.5, 34.2, 1.1)}
     <path d="M17.4 17.2c-.4-5.4 2-8.6 5.1-8.6s5.5 3.2 5.1 8.6l-1.4 3.6h-7.4z" fill="url(#${id}g)" stroke="#713f12" stroke-width="1" stroke-linejoin="round"/>
-    <path d="M17.6 12.5l-2.5-1.4.8 3.1M27.4 12.5l2.5-1.4-.8 3.1" fill="none" stroke="#713f12" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M18.2 12.8Q22.5 10.6 26.8 12.8" fill="none" stroke="#a16207" stroke-width=".5"/>
+    <path d="M17.6 12.5l-2.6-1.5.8 3.2M27.4 12.5l2.6-1.5-.8 3.2" fill="none" stroke="#713f12" stroke-width=".85" stroke-linejoin="round"/>
     <path d="M19.5 14.4h6l-.5 4.8h-5z" fill="#fef3c7" stroke="#713f12" stroke-width=".55" stroke-linejoin="round"/>
-    <path d="M20.3 16.2l1.5.4M24.7 16.2l-1.5.4" stroke="#0891b2" stroke-width=".95" stroke-linecap="round"/>
-    <path d="M22.5 7.9l1.7 2.7-1 .1v2.3h-1.4v-2.3l-1-.1z" fill="#fff7ed" stroke="#713f12" stroke-width=".5" stroke-linejoin="round"/><ellipse cx="22.5" cy="10.1" rx=".45" ry=".3" fill="#713f12"/>
+    <path d="M20.3 16.2l1.5.4M24.7 16.2l-1.5.4" stroke="#0891b2" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="21.1" cy="16.4" r="1.1" fill="#67e8f9" opacity=".35"/><circle cx="23.9" cy="16.4" r="1.1" fill="#67e8f9" opacity=".35"/>
+    <path d="M22.5 7.4l2 3-1.1.15v2.6h-1.8v-2.6l-1.1-.15z" fill="url(#${id}e)" stroke="#713f12" stroke-width=".5" stroke-linejoin="round"/>
+    <ellipse cx="22.5" cy="10.3" rx=".55" ry=".35" fill="#713f12"/><circle cx="22.5" cy="8.9" r=".4" fill="#0891b2"/>
     ${pedestal(c, '#facc15')}`);
 };
 
 // Shared canvas drawings for Giorno's effects (board FX and the win animation)
 function roundRectPath(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-function drawGoldFist(c, x, y, s, ang, a) {
+const FIST_GOLD = ['rgba(255,244,200,.75)', '#fff7cc', '#facc15', '#a16207', '#713f12'], FIST_CRIMSON = ['rgba(255,205,205,.7)', '#ffd1d6', '#e5484d', '#8a1325', '#3b0812'];
+function drawGoldFist(c, x, y, s, ang, a, pal) {
+  const P = pal || FIST_GOLD;
   if (a <= .01 || s <= .5) return;
   c.save(); c.translate(x, y); c.rotate(ang); c.globalAlpha = Math.min(1, a); c.globalCompositeOperation = 'source-over'; c.lineCap = 'round';
-  c.strokeStyle = 'rgba(255,244,200,.75)'; c.lineWidth = Math.max(1, s * .07);
+  c.strokeStyle = P[0]; c.lineWidth = Math.max(1, s * .07);
   c.beginPath(); for (let i = -2; i <= 2; i++) { c.moveTo(-s * 1.15, i * s * .2); c.lineTo(-s * 2.2 - Math.abs(i) * s * .2, i * s * .2); } c.stroke();
-  const g = c.createLinearGradient(0, -s * .6, 0, s * .6); g.addColorStop(0, '#fff7cc'); g.addColorStop(.45, '#facc15'); g.addColorStop(1, '#a16207');
-  c.fillStyle = g; c.strokeStyle = '#713f12'; c.lineWidth = Math.max(1, s * .08);
+  const g = c.createLinearGradient(0, -s * .6, 0, s * .6); g.addColorStop(0, P[1]); g.addColorStop(.45, P[2]); g.addColorStop(1, P[3]);
+  c.fillStyle = g; c.strokeStyle = P[4]; c.lineWidth = Math.max(1, s * .08);
   roundRectPath(c, -s * 1.05, -s * .42, s * .7, s * .84, s * .18); c.fill(); c.stroke();
   roundRectPath(c, -s * .5, -s * .62, s * .95, s * 1.24, s * .28); c.fill(); c.stroke();
   for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(s * .42, -s * .46 + i * s * .31, s * .2, s * .15, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
@@ -1221,55 +1346,78 @@ function updatePanels() {
     });
   }
 
-  // Doppio/Diavolo Panel
+  // ---------- Doppio / Diavolo ----------
   const k = kc[side], showKc = Boolean(k?.active || cfg[side].kc);
   document.getElementById('kc-panel').classList.toggle('hidden', !showKc);
   if (showKc) {
-    const isDopp = k.form === 'doppio';
-    document.getElementById('kc-title').textContent = `🎭 ${isTwoPlayer ? cName(side) + ': ' : ''}${isDopp ? 'Vinegar Doppio' : 'Diavolo & King Crimson'}`;
-    document.getElementById('kc-badge').textContent = !k.active ? 'Eliminated' : (isDopp ? (k.revealed ? 'Doppio (Exposed)' : `Disguised @ ${k.privacyHidden?'??':k.sq}`) : `Diavolo @ ${k.sq}`);
+    const isDopp = k.form === 'doppio', canAct = k.active && !isBotThinking && !isGameOver && isHumanTurn();
+    const canErase = Boolean(pendingTimeErase && pendingTimeErase.victimColor === side && !isBotThinking && !isGameOver);
+    const zeroBlocks = giRTZReady(oppOf(side));
+    setPortrait('kc-portrait', isDopp ? getDoppioSvg(side) : getDiavoloSvg(side), `${side}${k.form}`);
+    document.getElementById('kc-title').textContent = `${isTwoPlayer ? cName(side) + ': ' : ''}${isDopp ? 'Vinegar Doppio' : 'Diavolo'}`;
+    document.getElementById('kc-badge').textContent = !k.active ? 'Eliminated' : (isDopp ? (k.revealed ? `Exposed on ${k.sq}` : `Hidden on ${k.privacyHidden ? '??' : k.sq}`) : `On ${k.sq}`);
+    document.getElementById('kc-desc').textContent = isDopp
+      ? 'Hidden among your Pawns in place of the f-file Bishop. Only you know which one he is.'
+      : 'The Boss, with King Crimson. Moves as a Bishop, or up to 2 squares straight, and can leap one of your own pieces.';
     document.getElementById('kc-hide-box').classList.toggle('hidden', !(isTwoPlayer && k.active && isDopp && !k.revealed));
     document.getElementById('btn-kc-privacy').textContent = k.privacyHidden ? '👁️ Show my secret square' : '🙈 Hide secret square before passing';
 
-    const canAct = k.active && !isBotThinking && !isGameOver && isHumanTurn();
-    document.getElementById('btn-kc-switch').disabled = !canAct || k.switchCd > 0;
-    document.getElementById('btn-kc-swap').disabled = !canAct || !isDopp || k.swapCd > 0;
-    document.getElementById('btn-kc-epitaph').disabled = !canAct || k.epitaphCd > 0;
-    const canErase = Boolean(pendingTimeErase && pendingTimeErase.victimColor === side && !isBotThinking && !isGameOver);
-    document.getElementById('btn-kc-erase').disabled = !canErase;
-
-    document.getElementById('kc-cd1').textContent = `Switch: ${k.switchCd} | Swap: ${k.swapCd}`;
-    document.getElementById('kc-cd2').textContent = `Epitaph: ${k.epitaphCd} | Erase: ${k.eraseCd}/${k.eraseMaxCd}`;
-
+    const sw = document.getElementById('btn-kc-switch'), swap = document.getElementById('btn-kc-swap'), epi = document.getElementById('btn-kc-epitaph'), er = document.getElementById('btn-kc-erase');
+    sw.disabled = !canAct || k.switchCd > 0;
+    swap.disabled = !canAct || !isDopp || k.swapCd > 0;
+    epi.disabled = !canAct || k.epitaphCd > 0 || zeroBlocks;
+    er.disabled = !canErase;
+    setAbility('btn-kc-switch', { icon: isDopp ? '👹' : '📞', name: isDopp ? 'Become Diavolo' : 'Back to Doppio', desc: isDopp ? 'Reveal the Boss on this square.' : 'Hide again as Doppio the Pawn.', ...cdInfo(k.switchCd, 1, true) });
+    setAbility('btn-kc-swap', { icon: '🔁', name: 'Pawn Swap', desc: 'Doppio trades places with another of your Pawns. Uses your turn.', ...(isDopp ? cdInfo(k.swapCd, 2) : { status: 'Doppio only' }) });
+    setAbility('btn-kc-epitaph', { icon: '👁️', name: 'Epitaph', desc: isTwoPlayer ? 'Your opponent declares their next move, and they must play it.' : "See the bot's next move and lock it in.", ...(zeroBlocks ? { status: 'Blocked' } : cdInfo(k.epitaphCd, 2)) });
+    setAbility('btn-kc-erase', { icon: '⏱️', name: 'Time Erase', desc: "Right after the enemy moves: erase its capture or check, then teleport Diavolo.", ...(canErase ? { status: 'Now', max: k.eraseMaxCd, fill: k.eraseMaxCd, ready: true } : k.eraseCd > 0 ? cdInfo(k.eraseCd, k.eraseMaxCd) : { status: 'After their move', max: k.eraseMaxCd, fill: k.eraseMaxCd }) });
+    setPassives('kc-passives', isDopp ? [
+      ['📞', 'Tururururu', "Doppio can't be pinned, so he can always step forward."],
+      ['🎭', 'No one shall know my identity', 'If the enemy attacks him while he\'s hidden, he becomes Diavolo and the attack fails.'],
+      ['👑', 'Boss ascension', 'Reaching the last rank turns him into Diavolo for good, and Time Erase recharges in 2 turns.'],
+    ] : [
+      ['🍩', 'Donut punch', k.donutSafeTurns > 0 ? 'Active now: Pawns, Knights and Bishops can\'t retake him this turn.' : 'After he captures, Pawns, Knights and Bishops can\'t retake him on the next turn.', k.donutSafeTurns > 0 ? true : undefined],
+      ['⏳', 'King Crimson', `Time Erase recharges in ${k.eraseMaxCd} turns. Using it on the move your Epitaph forced costs nothing.`],
+      ['🚫', 'After erasing time', "He can't deliver checkmate on the move right after Time Erase."],
+    ]);
     const banner = document.getElementById('kc-action-banner');
-    if (kcActionMode === 'pickIdentity') { banner.textContent = 'Click one of your 8 Pawns to secretly assign Doppio!'; banner.classList.remove('hidden'); }
-    else if (kcActionMode === 'swapPawn') { banner.textContent = 'Click any friendly Pawn to swap places with Doppio!'; banner.classList.remove('hidden'); }
-    else if (kcActionMode === 'epitaphPiece') { banner.textContent = epitaphChosenFrom ? `Selected ${epitaphChosenFrom} — now click its destination square!` : `${cName(oppOf(side))}: Click the piece you will move next turn!`; banner.classList.remove('hidden'); }
-    else if (kcActionMode === 'timeEraseTele') { banner.textContent = '⏱️ TIME ERASED! Click ANY empty square to teleport Diavolo!'; banner.classList.remove('hidden'); }
-    else if (canErase) { banner.textContent = '⚡ Opponent just moved! Click Time Erase to void their capture/check!'; banner.classList.remove('hidden'); }
-    else banner.classList.add('hidden');
+    const msg = kcActionMode === 'pickIdentity' ? 'Click one of your Pawns to hide Doppio there.'
+      : kcActionMode === 'swapPawn' ? 'Click another of your Pawns to swap places with Doppio.'
+      : kcActionMode === 'epitaphPiece' ? (epitaphChosenFrom ? `${epitaphChosenFrom} chosen. Now click the square it will move to.` : `${cName(oppOf(side))}: click the piece you will move next turn.`)
+      : kcActionMode === 'timeEraseTele' ? 'Time erased. Click any empty square to teleport Diavolo.'
+      : canErase ? 'Your opponent just moved. Use Time Erase now to undo its capture or check.' : '';
+    banner.textContent = msg; banner.classList.toggle('hidden', !msg);
   }
 
-  // Giorno Panel
+  // ---------- Giorno ----------
   const gi = giorno[side], showGi = Boolean(gi?.active || cfg[side].gi);
   document.getElementById('gi-panel').classList.toggle('hidden', !showGi);
   if (showGi) {
-    const req = gi.requiem, can = giCanAct(side), rev = giReviveType(side);
-    document.getElementById('gi-title').textContent = `🐞 ${isTwoPlayer ? cName(side) + ': ' : ''}${req ? 'Gold Experience Requiem' : 'Giorno Giovanna'}`;
-    document.getElementById('gi-badge').textContent = !gi.active ? 'Defeated' : `${req ? 'GER' : 'GE'} @ ${gi.sq}`;
+    const req = gi.requiem, can = giCanAct(side), rev = giReviveType(side), lifeTargets = giLifeTargets(side);
+    setPortrait('gi-portrait', getGiornoSvg(side, req), `${side}${req}`);
+    document.getElementById('gi-title').textContent = `${isTwoPlayer ? cName(side) + ': ' : ''}${req ? 'Gold Experience Requiem' : 'Giorno Giovanna'}`;
+    document.getElementById('gi-badge').textContent = !gi.active ? 'Defeated' : `${req ? 'GER' : 'GE'} on ${gi.sq}`;
     document.getElementById('gi-desc').textContent = req
-      ? 'Rook + 1 diagonal step. Return to Zero: attacks on him are sent back and the turn is lost. Immune to Void, Hollow Purple, Epitaph and Time Erase while ready.'
-      : 'Replaces the kingside Rook and moves like one. Fill the Arrow (his captures, your losses, Life Giver) to awaken Requiem.';
+      ? 'Awakened by the Arrow. Moves as a Rook plus one diagonal step.'
+      : 'Replaces the kingside Rook and moves like one. Golden Experience gives life to whatever it touches.';
     const life = document.getElementById('btn-gi-life'), ward = document.getElementById('btn-gi-ward'), arrow = document.getElementById('btn-gi-arrow'), muda = document.getElementById('btn-gi-muda');
-    life.textContent = `🌱 Life Giver${rev ? ' · ' + TNAMES[rev] : ''}`;
-    life.disabled = !can || gi.lifeCd > 0 || !giLifeTargets(side).length;
+    life.disabled = !can || gi.lifeCd > 0 || !lifeTargets.length;
     ward.disabled = !can || gi.wardCd > 0;
-    arrow.textContent = req ? '✨ Requiem' : `🏹 Arrow ${gi.arrow}/${GI_ARROW_MAX}`;
     arrow.disabled = !can || req || gi.arrow < GI_ARROW_MAX;
     muda.disabled = !can || !req || gi.mudaCd > 0 || !giMudaTargets(side).length;
+    setAbility('btn-gi-life', { icon: '🌱', name: 'Life Giver', desc: rev ? `Revive a lost ${TNAMES[rev]} on an empty square next to Giorno. Uses your turn.` : 'Revive a lost Knight, Bishop or Pawn next to Giorno. Uses your turn.', ...(gi.lifeCd > 0 ? cdInfo(gi.lifeCd, 4) : !rev ? { status: 'Nothing lost', max: 4, fill: 4 } : !lifeTargets.length ? { status: 'No space', max: 4, fill: 4 } : cdInfo(0, 4)) });
+    setAbility('btn-gi-ward', { icon: '🐸', name: 'Life Reflection', desc: 'Give life to one of your pieces. Whatever captures it next turn is destroyed too.', ...cdInfo(gi.wardCd, 4, true) });
+    setAbility('btn-gi-arrow', { icon: req ? '✨' : '🏹', name: req ? 'Requiem awakened' : 'Stand Arrow', desc: req ? 'The Arrow chose Giorno. This form is permanent.' : 'Pierce Golden Experience to awaken Requiem. Free action.', status: req ? 'Awakened' : gi.arrow >= GI_ARROW_MAX ? 'Ready' : `${gi.arrow} / ${GI_ARROW_MAX}`, max: GI_ARROW_MAX, fill: req ? GI_ARROW_MAX : gi.arrow, ready: !req && gi.arrow >= GI_ARROW_MAX });
+    setAbility('btn-gi-muda', { icon: '👊', name: 'MUDA MUDA MUDA', desc: 'Requiem destroys an enemy piece next to him (not the King). Uses your turn.', ...(!req ? { status: 'Requiem only' } : gi.mudaCd > 0 ? cdInfo(gi.mudaCd, 3) : !giMudaTargets(side).length ? { status: 'No targets', max: 3, fill: 3 } : cdInfo(0, 3)) });
     [[life,'life'],[ward,'ward'],[muda,'muda']].forEach(([b, m]) => b.classList.toggle('gi-armed', giMode === m));
-    document.getElementById('gi-cd1').textContent = `Life: ${gi.lifeCd} | Reflect: ${gi.wardCd}`;
-    document.getElementById('gi-cd2').textContent = req ? `Zero: ${gi.rtzCd ? gi.rtzCd + 't' : 'Ready'} | Muda: ${gi.mudaCd}` : `Arrow: ${gi.arrow}/${GI_ARROW_MAX}`;
+    setPassives('gi-passives', req ? [
+      ['♾️', 'Return to Zero', gi.rtzCd ? `Recharging: ${gi.rtzCd} turn${gi.rtzCd > 1 ? 's' : ''}. He can be captured until then.` : 'Ready. Any capture aimed at him is sent back and the attacker loses the turn.', gi.rtzCd ? false : true],
+      ['🛡️', 'Never reaches the truth', 'While Return to Zero is ready, Hollow Purple, Epitaph and Time Erase can\'t touch his side.'],
+      ['🌌', 'Beyond the Void', 'Unlimited Void can never freeze him.'],
+    ] : [
+      ['🏹', 'The Arrow', 'Charges when Giorno captures, when you lose a piece, and when you use Life Giver.'],
+      ['🐞', 'Golden Experience', 'Life Giver and Life Reflection stay with him after he awakens.'],
+    ]);
     const banner = document.getElementById('gi-banner');
     const msg = giMode === 'life' ? `Click a glowing square next to Giorno to revive a ${TNAMES[rev] || 'piece'}.`
       : giMode === 'ward' ? 'Click one of your pieces (not the King). Whoever captures it next turn is destroyed too.'
@@ -1278,26 +1426,92 @@ function updatePanels() {
     banner.textContent = msg; banner.classList.toggle('hidden', !msg);
   }
 
-  // Gojo Panel
+  // ---------- Gojo ----------
   const g = gojo[side], showGojo = Boolean(g?.active || cfg[side].gojo);
   document.getElementById('gojo-panel').classList.toggle('hidden', !showGojo);
   if (showGojo) {
+    const can = g.active && !isBotThinking && !isGameOver && isHumanTurn(), rays = getHollowPurpleDirs(game, side);
+    setPortrait('gojo-portrait', getGojoSvg(side), side);
+    document.getElementById('gojo-title').textContent = `${isTwoPlayer ? cName(side) + ': ' : ''}Gojo Satoru`;
     document.getElementById('gojo-badge').textContent = g.active ? `On ${g.sq}` : 'Captured';
-    document.getElementById('hp-cd').textContent = g.purpleCd > 0 ? `Purple: ${g.purpleCd}t` : 'Purple: Ready';
-    document.getElementById('uv-cd').textContent = g.voidUsed ? 'Void: Used' : 'Void: 1/1';
-    const can = g.active && !isBotThinking && !isGameOver && isHumanTurn();
-    document.getElementById('btn-hp').disabled = !can || g.purpleCd > 0 || !getHollowPurpleDirs(game, side).length;
+    document.getElementById('btn-hp').disabled = !can || g.purpleCd > 0 || !rays.length;
     document.getElementById('btn-uv').disabled = !can || g.voidUsed;
+    setAbility('btn-hp', { icon: '🟣', name: 'Hollow Purple', desc: 'Blue and Red collide. Erase up to 2 enemy pieces along a rank or file. Uses your turn.', ...(g.aimingPurple ? { status: 'Aiming', max: 3, fill: 3, ready: true } : g.purpleCd > 0 ? cdInfo(g.purpleCd, 3) : !rays.length ? { status: 'No targets', max: 3, fill: 3 } : cdInfo(0, 3)) });
+    setAbility('btn-uv', { icon: '🌌', name: 'Unlimited Void', desc: 'Domain Expansion. Freeze every enemy piece in the 3×3 around Gojo for one turn.', status: g.voidUsed ? 'Used' : 'Once per game', max: 1, fill: g.voidUsed ? 0 : 1, ready: !g.voidUsed });
+    setPassives('gojo-passives', [
+      ['∞', 'Infinity', "Enemy Pawns can never reach him, so they can't capture Gojo."],
+      ...(g.voidCenter && g.voidTurns > 0 ? [['🌌', 'Domain active', `Enemy pieces around ${g.voidCenter} are frozen this turn, and a King inside counts as checked.`, true]] : []),
+    ]);
     document.getElementById('hp-banner').classList.toggle('hidden', !g.aimingPurple);
   }
 
-  // Mahoraga Panel
+  // ---------- Mahoraga ----------
   const m = maho[side], showMaho = Boolean(m?.active || cfg[side].maho);
   document.getElementById('maho-panel').classList.toggle('hidden', !showMaho);
   if (showMaho) {
-    document.getElementById('maho-charges').textContent = m.active ? `${m.charges} / 8` : 'Shattered';
-    document.getElementById('maho-adapts').innerHTML = m.adapted.size ? Array.from(m.adapted).map(t => `<span class="adapt-chip">🛡️ ${TNAMES[t]}</span>`).join('') : '<span class="adapt-empty">No adaptations yet. Each attack he survives turns the wheel.</span>';
+    setPortrait('maho-portrait', getMahoSvg(side, 8 - m.charges), `${side}${m.charges}`);
+    document.getElementById('maho-title').textContent = `${isTwoPlayer ? cName(side) + ': ' : ''}Mahoraga`;
+    document.getElementById('maho-charges').textContent = m.active ? `${m.charges} / 8 turns left` : 'Shattered';
+    document.getElementById('maho-desc').textContent = 'The Eight-Handled Sword Divine General. Replaces the Queen. Moves one square any way, plus the moves of every piece type he has adapted to.';
+    const GLYPH = { p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚' }, ad = Array.from(m.adapted);
+    setHTML(document.getElementById('maho-adapts'), Array.from({ length: 8 }, (_, i) => i < ad.length
+      ? `<span class="w-slot is-on" title="Adapted to ${TNAMES[ad[i]]}"><b>${GLYPH[ad[i]]}</b><small>${TNAMES[ad[i]]}</small></span>`
+      : i < 8 - m.charges ? `<span class="w-slot is-spent"><b>·</b><small>Spent</small></span>` : `<span class="w-slot"><b>${i + 1}</b><small>Open</small></span>`).join(''));
+    const th = document.getElementById('maho-threat');
+    let tMsg = '', tCls = 'threat';
+    if (m.active && m.sq) {
+      const atk = getEnemyAttackers(game, m.sq, oppOf(side)), threat = getMahoThreat(game, side);
+      const names = [...new Set(atk.map(a => TNAMES[a.type]))], un = [...threat.unadapted].map(t => TNAMES[t]);
+      if (!atk.length) tMsg = 'Nothing is attacking him.';
+      else if (threat.lethal) { tMsg = `Danger: ${un.join(' and ')} both attack him. Two unadapted types can capture him.`; tCls += ' is-danger'; }
+      else if (un.length) { tMsg = `${un[0]} attacks him. If it strikes, he adapts instead of falling.`; tCls += ' is-warn'; }
+      else tMsg = `${names.join(' and ')} attack${names.length > 1 ? '' : 's'} him, but he has already adapted.`;
+    } else tMsg = 'Mahoraga has fallen.';
+    th.className = tCls; th.textContent = tMsg;
+    setPassives('maho-passives', [
+      ['☸️', 'Adaptation', 'Each attack he survives turns the wheel and makes him immune to that piece type.'],
+      ['⚔️', 'Lethal blow', 'Attacked by two different unadapted piece types at once, he can be captured.'],
+      ['🔁', 'Learning', 'While he is under attack, your other moves also let him adapt to one attacker.'],
+    ]);
   }
+}
+
+// ----- panel helpers -----
+function setHTML(el, html) { if (el && el._html !== html) { el._html = html; el.innerHTML = html; } }
+function setPortrait(id, svg, key) { const el = document.getElementById(id); if (el && el.dataset.key !== key) { el.dataset.key = key; el.innerHTML = svg; } }
+const pipsHTML = (n, filled) => n ? `<span class="pips">${Array.from({ length: n }, (_, i) => `<i class="pip${i < filled ? ' on' : ''}"></i>`).join('')}</span>` : '';
+const cdInfo = (cd, max, free) => cd > 0 ? { status: `${cd} turn${cd > 1 ? 's' : ''}`, max, fill: max - cd } : { status: free ? 'Free action' : 'Ready', max, fill: max, ready: true };
+function setAbility(id, o) {
+  setHTML(document.getElementById(id), `<span class="ab-icon" aria-hidden="true">${o.icon}</span><span class="ab-main"><span class="ab-name">${o.name}</span><span class="ab-desc">${o.desc}</span></span><span class="ab-state${o.ready ? ' is-ready' : ''}"><span class="ab-status">${o.status}</span>${pipsHTML(o.max || 0, o.fill || 0)}</span>`);
+}
+function setPassives(id, list) {
+  // the collapsed summary still flags any passive that is live right now
+  const live = list.find(x => x[3] === true), pill = document.getElementById(id + '-live');
+  if (pill) { pill.textContent = live ? live[1] : ''; pill.classList.toggle('hidden', !live); }
+  setHTML(document.getElementById(id), list.map(([icon, name, text, on]) => `<li class="${on === true ? 'is-live' : on === false ? 'is-off' : ''}"><span class="pv-icon" aria-hidden="true">${icon}</span><span><b>${name}.</b> ${text}</span></li>`).join(''));
+}
+
+// On-board status strip under a special piece
+function specialStrip(kind, owner) {
+  const pip = (on, cls = '') => `<i class="pip${on ? ' on' : ''} ${cls}"></i>`;
+  if (kind === 'maho') {
+    const GLYPH = { p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚' }, ad = Array.from(maho[owner].adapted);
+    return ad.length ? `<span class="sq-strip strip-maho" title="Adapted to ${ad.map(t => TNAMES[t]).join(', ')}">${ad.map(t => GLYPH[t]).join('')}</span>` : '';
+  }
+  if (kind === 'gojo') {
+    const g = gojo[owner];
+    return `<span class="sq-strip strip-gojo" title="Hollow Purple ${g.purpleCd ? 'recharging' : 'ready'} · Unlimited Void ${g.voidUsed ? 'used' : 'ready'}">${[0,1,2].map(i => pip(i < 3 - g.purpleCd, 'pip-purple')).join('')}<span class="strip-gap"></span>${pip(!g.voidUsed, 'pip-void')}</span>`;
+  }
+  if (kind === 'diavolo') {
+    const k = kc[owner], max = k.eraseMaxCd;
+    return `<span class="sq-strip strip-kc" title="Time Erase ${k.eraseCd ? 'recharging' : 'ready'}">${k.donutSafeTurns > 0 ? '<span class="strip-icon">🍩</span>' : ''}${Array.from({ length: max }, (_, i) => pip(i < max - k.eraseCd)).join('')}</span>`;
+  }
+  if (kind === 'giorno') {
+    const gi = giorno[owner];
+    if (gi.requiem) return `<span class="sq-strip strip-ger${gi.rtzCd ? '' : ' is-ready'}" title="Return to Zero ${gi.rtzCd ? 'recharging' : 'ready'}">${[0,1,2].map(i => pip(i < 3 - gi.rtzCd)).join('')}</span>`;
+    return `<span class="sq-strip strip-gi" title="Arrow ${gi.arrow}/${GI_ARROW_MAX}">${Array.from({ length: GI_ARROW_MAX }, (_, i) => pip(i < gi.arrow)).join('')}</span>`;
+  }
+  return '';
 }
 
 function updateHUD() {
@@ -1384,10 +1598,11 @@ function renderBoard() {
     if (vc===0) div.insertAdjacentHTML('beforeend', `<span class="coord coord-rank ${light ? 'on-l' : 'on-d'}">${ranks[r]}</span>`);
     if (vr===7) div.insertAdjacentHTML('beforeend', `<span class="coord coord-file ${light ? 'on-l' : 'on-d'}">${files[c]}</span>`);
 
-    if (mOwner) { div.insertAdjacentHTML('beforeend', getMahoSvg(mOwner, 8 - maho[mOwner].charges)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-amber-500 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">${maho[mOwner].charges}☸</span>`); }
-    else if (gOwner) { div.insertAdjacentHTML('beforeend', getGojoSvg(gOwner)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-sky-400 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">∞</span>`); }
-    else if (giOwner) { div.insertAdjacentHTML('beforeend', getGiornoSvg(giOwner, giorno[giOwner].requiem)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-yellow-400 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">${giorno[giOwner].requiem?'GER':'GE'}</span>`); }
-    else if (dOwner) { div.insertAdjacentHTML('beforeend', getDiavoloSvg(dOwner)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-rose-500 text-white font-mono font-extrabold text-[9px] px-1 rounded">KC</span>`); }
+    if (mOwner) { div.insertAdjacentHTML('beforeend', getMahoSvg(mOwner, 8 - maho[mOwner].charges)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-amber-500 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">${maho[mOwner].charges}☸</span>`+specialStrip('maho', mOwner)); }
+    else if (gOwner) { div.insertAdjacentHTML('beforeend', getGojoSvg(gOwner)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-sky-400 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">∞</span>`+specialStrip('gojo', gOwner)); }
+    else if (giOwner) { div.insertAdjacentHTML('beforeend', getGiornoSvg(giOwner, giorno[giOwner].requiem)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-yellow-400 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">${giorno[giOwner].requiem?'GER':'GE'}</span>`+specialStrip('giorno', giOwner)); }
+    else if (dOwner) { div.insertAdjacentHTML('beforeend', getDiavoloSvg(dOwner)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-rose-500 text-white font-mono font-extrabold text-[9px] px-1 rounded">KC</span>`+specialStrip('diavolo', dOwner)); }
+    else if (doppOwner && kc[doppOwner].revealed) { div.insertAdjacentHTML('beforeend', getDoppioSvg(doppOwner)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-rose-300 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">DP</span>`); }
     else if (p) {
       div.insertAdjacentHTML('beforeend', getPieceSvg(p.color, p.type));
       // Show subtle secret Doppio badge ONLY to the owning side when not privacy-hidden
@@ -2046,7 +2261,7 @@ const Victory = (() => {
 
   // plain checkmate / resignation: the losing King cracks under check and shatters
   function makeGeneric(o = {}) {
-    const B = 1.7, rnd = rngFor(o.winner === 'b' ? 49 : 42);
+    const B = 3.9, rnd = rngFor(o.winner === 'b' ? 49 : 42);
     const loser = o.winner === 'w' ? 'b' : o.winner === 'b' ? 'w' : 'b';
     const pal = o.winner === 'b' ? ['196,181,253', '167,139,250', '244,114,182', '255,255,255'] : ['255,255,255', '165,243,252', '196,181,253', '250,204,21'];
     const conv = mk(90, () => ({ a: rnd() * TAU, far: .35 + rnd() * .8, off: rnd() * .3, c: Math.floor(rnd() * 3) }));
@@ -2072,38 +2287,39 @@ const Victory = (() => {
       shards.push({ pts, mx, my, ux: dx / l, uy: dy / l, sp: .3 + i * .22 + rnd() * .35, spin: (rnd() - .5) * (5 + i * 3) });
       if (i < 3) { edges.push([V[i][j], V[i + 1][j], i]); if (i) edges.push([V[i][j], V[i][j2], i]); }
     }
-    const PULSE = [.32, .78, 1.2];
+    const PULSE = [.42, 1.1, 1.5]; // King lands in check, then each attacker closes the net
     return {
-      kind: 'generic', B, T: B + 3.4, boomShake: 20, tag: o.label || 'Checkmate',
-      rumble: t => 2.8 * sstep(.6, B, t), thumps: PULSE.map((p, i) => [p, 3 + i * 1.5]),
+      kind: 'generic', B, T: B + 3.4, boomShake: 22, tag: o.label || 'Checkmate',
+      rumble: t => .8 * sstep(.9, 1.7, t) + 2.6 * sstep(2.6, B, t), thumps: PULSE.map((p, i) => [p, 3 + i * 1.4]).concat([[3.3, 7], [3.55, 8]]),
       draw(c, S) {
         const { t, tb, u, cx, cy, W, H } = S, K = u * .4;
         c.globalCompositeOperation = 'source-over';
         vignette(c, S, .7 * sstep(0, .35, t) * (1 - sstep(B, B + 2, t)), '3,2,12');
         if (tb < 0) {
-          const tr = rngFor(Math.floor(t * 60)), amt = u * .006 * sstep(.7, B, t), jx = (tr() - .5) * amt * 2, jy = (tr() - .5) * amt * 2;
-          const kx = cx + jx, ky = cy + jy, kin = eBack(lin(0, .4, t));
+          const tr = rngFor(Math.floor(t * 60)), amt = u * .007 * sstep(2.6, B, t), jx = (tr() - .5) * amt * 2, jy = (tr() - .5) * amt * 2;
+          const drop = 1 - eOut(lin(0, .4, t)), squash = Math.exp(-Math.max(0, t - .4) * 14) * (t >= .4 ? .12 : 0);
+          const kx = cx + jx, ky = cy + jy - u * .75 * drop, kin = 1;
           c.globalCompositeOperation = 'lighter';
           // energy streaks drawn in toward the King
           for (const p of conv) {
-            const k = lin(p.off, B, t), r = K * .45 + u * p.far * (1 - eIn(k)), r0 = r + u * .09 * (1 - k);
+            const k = lin(2.55 + p.off * 1.2, B, t), r = K * .45 + u * p.far * (1 - eIn(k)), r0 = r + u * .09 * (1 - k);
             seg(c, cx + Math.cos(p.a) * r0, cy + Math.sin(p.a) * r0, cx + Math.cos(p.a) * r, cy + Math.sin(p.a) * r, 1.5, pal[p.c], Math.sin(Math.PI * k) * .85);
           }
           // check: red pulses, like the in-check square
           const pulse = PULSE.reduce((a, p) => a + Math.exp(-Math.max(0, t - p) * 6) * (t >= p ? 1 : 0), 0);
-          glow(c, kx, ky + K * .05, K * (.75 + .1 * pulse), '239,68,68', (.25 + .35 * pulse) * sstep(.2, .4, t), .2);
+          glow(c, kx, ky + K * .05, K * (.75 + .1 * pulse), '239,68,68', (.18 + .4 * pulse) * sstep(.38, .5, t), .2);
           PULSE.forEach(p => { const k = lin(p, p + .6, t); if (k > 0 && k < 1) { ring(c, kx, ky, K * (.38 + .55 * eOut(k)), 3 * (1 - k) + 1, '248,113,113', (1 - k) * .85); ring(c, kx, ky, K * (.34 + .4 * eOut(k)), 1, '255,255,255', (1 - k) * .5); } });
           c.globalCompositeOperation = 'source-over';
-          c.save(); c.translate(kx, ky); c.scale(kin, kin); c.globalAlpha = sstep(0, .15, t); c.drawImage(off, -K / 2, -K * .56, K, K); c.restore(); c.globalAlpha = 1;
+          c.save(); c.translate(kx, ky + K * .35); c.scale(1 + squash, 1 - squash); c.globalAlpha = sstep(0, .1, t); c.drawImage(off, -K / 2, -K * .91, K, K); c.restore(); c.globalAlpha = 1;
           // fractures spreading outward from the heart of the King
           c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
           const X = p => kx + (p[0] - .5) * K, Y = p => ky + (p[1] - .56) * K;
           for (const [a, b, i] of edges) {
-            const g = sstep(.85 + i * .22, 1.0 + i * .22, t); if (g <= 0) continue;
+            const g = sstep(2.75 + i * .22, 2.9 + i * .22, t); if (g <= 0) continue;
             const bx = lerp(X(a), X(b), g), by = lerp(Y(a), Y(b), g);
             seg(c, X(a), Y(a), bx, by, 5, '196,181,253', .25 * g); seg(c, X(a), Y(a), bx, by, 1.4, '255,255,255', .95 * g);
           }
-          glow(c, kx, ky, K * (.15 + .5 * eIn(lin(1.1, B, t))), '255,255,255', .95 * eIn(lin(1.05, B, t)), 1);
+          glow(c, kx, ky, K * (.15 + .5 * eIn(lin(3.2, B, t))), '255,255,255', .95 * eIn(lin(3.15, B, t)), 1);
           S.flash(.25 * Math.pow(lin(B - .12, B, t), 2), '255,255,255');
         } else {
           const X0 = cx, Y0 = cy;
@@ -2136,10 +2352,338 @@ const Victory = (() => {
           c.globalAlpha = 1;
           S.flash(.85 * Math.pow(1 - lin(0, .22, tb), 1.4), '245,240,255');
         }
-        if (tb < 0) S.cap(o.label || 'Checkmate', win(t, .3, B - .02, .15, .12), 'cap-white');
+        if (tb < 0) {
+          const L = o.label || 'Checkmate', first = L === 'Resignation' ? 'Surrounded' : L === 'King Captured' ? 'Exposed' : 'Check';
+          if (t < 1.0) S.cap(first, win(t, .45, 1.0, .12, .15), 'cap-white');
+          else if (t < 1.95) S.cap(L === 'Resignation' ? 'No way out' : 'No escape', win(t, 1.1, 1.95, .12, .15), 'cap-white');
+          else if (t > 2.75) S.cap(L, win(t, 2.8, B - .02, .15, .12), 'cap-white');
+        }
       }
     };
   }
+  // =================================================================
+  // CINEMATIC LAYER — camera, cut-in panels, impact frames, speed lines,
+  // and per-character set pieces layered around each sequence's own draw().
+  // =================================================================
+  const portrait = svg => {
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" ').replace(/ class="[^"]*"/g, ''));
+    return img;
+  };
+  const ready = img => img && img.complete && img.naturalWidth > 0;
+  // filtered character art is rendered once per size and reused (canvas filters are costly per frame)
+  function drawArt(c, img, filter, x, y, z, alpha = 1) {
+    if (!ready(img) || alpha <= .005 || z < 2) return;
+    const q = Math.min(2, Math.max(1, (window.devicePixelRatio || 1))), s = Math.round(z * q / 8) * 8 || 8, pad = 24;
+    const cache = img._fx || (img._fx = {}), key = filter + '|' + s;
+    let cv = cache[key];
+    if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = s + pad * 2; const x2 = cv.getContext('2d'); x2.filter = filter || 'none'; x2.drawImage(img, pad, pad, s, s); cache[key] = cv; }
+    const k = z / s, a0 = c.globalAlpha; c.globalAlpha = a0 * alpha; c.drawImage(cv, x - pad * k, y - pad * k, cv.width * k, cv.height * k); c.globalAlpha = a0;
+  }
+
+  // manga focus lines converging on (x, y); re-rolled 24 times a second like hand-drawn frames
+  function speedLines(c, S, x, y, inner, n, a, rgb, seed = 1) {
+    if (a <= .01) return;
+    const R = rngFor(seed * 977 + Math.floor(S.t * 24)), far = Math.hypot(S.W, S.H) * 1.2;
+    c.save(); c.globalAlpha = Math.min(1, a); c.fillStyle = `rgb(${rgb})`; c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const an = R() * TAU, w = .003 + R() * .011, r0 = inner * (1 + R() * 1.3);
+      c.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); c.lineTo(x + Math.cos(an - w) * far, y + Math.sin(an - w) * far); c.lineTo(x + Math.cos(an + w) * far, y + Math.sin(an + w) * far);
+    }
+    c.fill(); c.restore();
+  }
+
+  // anime impact frame: the whole screen goes two-tone with the character's silhouette
+  function impactFrame(c, S, img, tone, seed) {
+    const { W, H, cx, cy, u } = S, ink = '11,8,18', paper = '244,239,227';
+    c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.filter = 'none';
+    c.fillStyle = `rgb(${tone ? paper : ink})`; c.fillRect(-W, -H, W * 3, H * 3);
+    speedLines(c, S, cx, cy, u * .16, 110, 1, tone ? ink : paper, seed);
+    const z = u * 1.05; drawArt(c, img, tone ? 'brightness(0)' : 'brightness(0) invert(1)', cx - z / 2, cy - z * .5, z);
+    c.restore();
+  }
+  const impactAt = (c, S, img, times, seed) => { times.forEach((t0, i) => { if (S.t >= t0 && S.t < t0 + .05) { impactFrame(c, S, img, i % 2, seed + i); S.impact = true; } }); };
+
+  // manga cut-in: a slanted panel slashes across the screen with the character inside
+  const toneCv = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 12; const x = cv.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(6, 6, 1.6, 0, TAU); x.fill(); return cv; })();
+  function cutIn(c, S, img, t0, dur, o = {}) {
+    const t = S.t - t0; if (t < 0 || t > dur) return;
+    const { W, H, u } = S, dir = o.dir || 1, rgb = o.rgb || '250,204,21', deep = o.deep || '24,16,8';
+    const inK = eOut(lin(0, .16, t)), outK = eIn(lin(dur - .14, dur, t));
+    const bandH = Math.min(H * .36, u * .46), y0 = o.y ?? H * .42, sk = bandH * .32 * dir;
+    const slide = (1 - inK) * -W * 1.15 * dir + outK * W * 1.15 * dir;
+    c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.translate(slide, 0);
+    const top = y0 - bandH / 2, bot = y0 + bandH / 2, path = new Path2D();
+    path.moveTo(-80, top + sk); path.lineTo(W + 80, top - sk); path.lineTo(W + 80, bot - sk); path.lineTo(-80, bot + sk); path.closePath();
+    c.save(); c.clip(path);
+    const bg = c.createLinearGradient(0, top, 0, bot); bg.addColorStop(0, `rgb(${deep})`); bg.addColorStop(.5, `rgb(${rgb})`); bg.addColorStop(1, `rgb(${deep})`);
+    c.fillStyle = bg; c.fillRect(-80, top - bandH, W + 160, bandH * 3);
+    c.globalAlpha = .5; c.fillStyle = c.createPattern(toneCv, 'repeat'); c.fillRect(-80, top - bandH, W + 160, bandH * 3); c.globalAlpha = 1;
+    // horizontal speed streaks rushing the opposite way
+    const R = rngFor(7 + Math.floor(S.t * 30)); c.fillStyle = 'rgba(255,255,255,.75)';
+    for (let i = 0; i < 26; i++) { const yy = top - bandH * .2 + R() * bandH * 1.4, len = W * (.15 + R() * .4), x0 = ((R() * W * 1.5 - t * W * 3.2 * dir) % (W * 1.6) + W * 1.6) % (W * 1.6) - W * .3; c.fillRect(x0, yy, len, 1 + R() * 2.5); }
+    { const z = bandH * 1.9, ix = dir > 0 ? W * .62 - z * .5 + t * u * .04 : W * .38 - z * .5 - t * u * .04;
+      drawArt(c, img, 'drop-shadow(6px 6px 0 rgba(11,8,18,.85))', ix, y0 - z * .3, z); }
+    c.fillStyle = 'rgba(255,255,255,' + (.8 * (1 - lin(0, .07, t))) + ')'; c.fillRect(-80, top - bandH, W + 160, bandH * 3);
+    c.restore();
+    c.lineJoin = 'round'; c.strokeStyle = 'rgb(11,8,18)'; c.lineWidth = 9; c.stroke(path); c.strokeStyle = 'rgb(255,255,255)'; c.lineWidth = 2.5; c.stroke(path);
+    c.restore();
+  }
+
+  // irregular debris shards
+  const shardPath = (c, x, y, s, rot, seed) => { const R = rngFor(seed); c.save(); c.translate(x, y); c.rotate(rot); c.beginPath(); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + R() * .6, r = s * (.55 + R() * .55); i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.restore(); };
+
+  const CINE = {
+    gojo(fx, side) {
+      const img = portrait(getGojoSvg(side)), B = fx.B, rnd = rngFor(311);
+      const rocks = mk(18, i => ({ a: rnd() * TAU, off: rnd(), sp: .5 + rnd() * .6, s: .012 + rnd() * .02, seed: i * 13 + 1, spin: (rnd() - .5) * 6 }));
+      const stars = mk(90, () => ({ x: rnd() * 2 - 1, y: (rnd() - .5) * .9, s: .5 + rnd() * 1.8 }));
+      const orbX = S => Math.min(S.W * .3, S.u * .34);
+      return {
+        camera: t => { const tb = t - B; if (tb >= 0) { const k = eOut(lin(0, .3, tb)); return { z: lerp(1.2, .95, k) + .05 * sstep(.3, 1.8, tb), r: -.02 * (1 - k) }; }
+          return { z: 1 + .012 * Math.sin(t * 1.3) + .12 * sstep(3.2, 4.75, t) + .08 * sstep(4.75, B, t), r: -.022 * sstep(4.6, B, t) }; },
+        letterbox: t => sstep(.1, .7, t) * (1 - sstep(B, B + .35, t)),
+        pre(c, S) {
+          const { t, tb, u, cx, cy, W, H } = S; if (tb >= 0) return;
+          // Infinity: space bends toward Gojo and never arrives
+          const inf = sstep(0, .5, t) * (1 - sstep(1.6, 2.4, t));
+          if (inf > .01) {
+            c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgb(125,211,252)'; c.lineWidth = 1; c.globalAlpha = .22 * inf;
+            const pull = .42 * sstep(0, 1.2, t), sig = u * .42, warp = (x, y) => { const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy) || 1, f = 1 - pull * Math.exp(-(r * r) / (sig * sig)); return [cx + dx * f, cy + dy * f]; };
+            const step = u * .07;
+            for (let gx = -Math.ceil(cx / step); gx <= Math.ceil(cx / step); gx++) { c.beginPath(); for (let yy = -40; yy <= H + 40; yy += 14) { const [x, y] = warp(cx + gx * step, yy); yy === -40 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
+            for (let gy = -Math.ceil(cy / step); gy <= Math.ceil((H - cy) / step); gy++) { c.beginPath(); for (let xx = -40; xx <= W + 40; xx += 14) { const [x, y] = warp(xx, cy + gy * step); xx === -40 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
+            c.restore();
+          }
+          // Lapse: Blue drags debris in; Reversal: Red throws it out
+          const dx = orbX(S), bA = sstep(.8, 1.1, t) * (1 - sstep(3.2, 3.6, t)), rA = sstep(1.8, 2.1, t) * (1 - sstep(3.2, 3.6, t));
+          c.save(); c.globalCompositeOperation = 'source-over';
+          rocks.forEach((k, i) => {
+            if (bA > .01) { const ph = (t * k.sp + k.off) % 1, d = u * (.42 * (1 - ph * ph)) + u * .03, an = k.a + ph * 5; shardPath(c, cx - dx + Math.cos(an) * d, cy + Math.sin(an) * d * .8, u * k.s * (1 - ph * .6), t * k.spin, k.seed); c.globalAlpha = bA * Math.sin(Math.PI * ph); c.fillStyle = 'rgb(30,27,46)'; c.fill(); c.strokeStyle = 'rgb(147,197,253)'; c.lineWidth = 1.2; c.stroke(); }
+            if (rA > .01) { const ph = (t * k.sp * 1.3 + k.off) % 1, d = u * (.05 + .55 * eOut(ph)), an = k.a; shardPath(c, cx + dx + Math.cos(an) * d, cy + Math.sin(an) * d * .8, u * k.s, t * k.spin, k.seed + 5); c.globalAlpha = rA * (1 - ph); c.fillStyle = 'rgb(46,20,20)'; c.fill(); c.strokeStyle = 'rgb(252,165,165)'; c.lineWidth = 1.2; c.stroke(); }
+          });
+          c.restore(); c.globalAlpha = 1;
+          // everything focuses on the collision
+          speedLines(c, S, cx, cy, u * .2, 70, .22 * sstep(3.2, 3.8, t) * (1 - sstep(4.6, 4.75, t)), '224,242,254', 3);
+          speedLines(c, S, cx, cy, u * .14, 90, .32 * sstep(4.75, 5.0, t), '216,180,254', 4);
+        },
+        post(c, S) {
+          const { t, tb, u, cx, cy, W, H } = S;
+          cutIn(c, S, img, 3.25, .78, { dir: -1, rgb: '56,189,248', deep: '23,16,52' });
+          impactAt(c, S, img, [4.74, 4.79, 4.84], 21);
+          // Hollow Purple carves a stripe of nothing through space
+          if (tb > .12 && tb < 2.4) {
+            const a = (1 - lin(.8, 2.4, tb)) * sstep(.12, .3, tb), th = u * .3 * (1 - .4 * lin(.3, 2.4, tb));
+            c.save(); c.translate(cx, cy); c.rotate(-.17); c.globalCompositeOperation = 'source-over';
+            const g = c.createLinearGradient(0, -th, 0, th); g.addColorStop(0, 'rgba(5,3,12,0)'); g.addColorStop(.25, `rgba(5,3,12,${.85 * a})`); g.addColorStop(.75, `rgba(5,3,12,${.85 * a})`); g.addColorStop(1, 'rgba(5,3,12,0)');
+            c.fillStyle = g; c.fillRect(-W * 1.5, -th, W * 3, th * 2);
+            c.globalCompositeOperation = 'lighter'; stars.forEach(s => glow(c, s.x * W, s.y * th * 1.6, s.s * 3, '216,180,254', a * .9, 1));
+            c.strokeStyle = `rgba(233,213,255,${.8 * a})`; c.lineWidth = 2; c.beginPath(); c.moveTo(-W * 1.5, -th * .78); c.lineTo(W * 1.5, -th * .78); c.moveTo(-W * 1.5, th * .78); c.lineTo(W * 1.5, th * .78); c.stroke();
+            c.restore();
+          }
+        }
+      };
+    },
+    maho(fx, side) {
+      const img = portrait(getMahoSvg(side, 8)), B = fx.B, TK = [1.25, 2.0, 2.65, 3.2, 3.65, 4.02, 4.34, 4.62], rnd = rngFor(808);
+      const cracks = mk(14, i => { let a = -Math.PI / 2 + (i - 6.5) * .2 + (rnd() - .5) * .15, x = 0, y = 0; const pts = [[0, 0]]; for (let j = 0; j < 8; j++) { a += (rnd() - .5) * .6; x += Math.cos(a) * .06; y += Math.sin(a) * .06; pts.push([x, y]); } return pts; });
+      return {
+        camera: t => { const tb = t - B; if (tb >= 0) { const k = eOut(lin(0, .3, tb)); return { z: lerp(1.16, .96, k) + .04 * sstep(.3, 1.6, tb), r: 0 }; }
+          const n = TK.filter(k => t >= k).length, kick = TK.reduce((a, k) => a + (t >= k ? Math.exp(-(t - k) * 9) : 0), 0);
+          return { z: 1 + .012 * n + .02 * kick + .06 * sstep(4.7, B, t), r: .006 * Math.sin(t * 2) + .004 * kick, y: -S0.u * .02 * kick }; },
+        letterbox: t => sstep(.1, .7, t) * (1 - sstep(B, B + .35, t)),
+        pre(c, S) {
+          S0 = S; const { t, tb, u, cx, cy, W, H } = S; if (tb >= 0) return;
+          const n = TK.filter(k => t >= k).length, fade = 1 - sstep(B - .15, B, t);
+          // the Divine General looms beneath his wheel
+          {
+            const Rw = u * .19, Z = Rw * 45 / 5.1, wy = cy - u * .02, rise = u * .3 * (1 - eOut(lin(0, 1.6, t))), X0 = cx - Z / 2, Y0 = wy - Z * 7.2 / 45 + rise, ap = sstep(0, .8, t) * fade;
+            c.save(); c.globalCompositeOperation = 'source-over';
+            drawArt(c, img, 'brightness(0) invert(1) sepia(1) saturate(6) hue-rotate(-8deg) blur(3px)', X0 - Z * .006, Y0 - Z * .008, Z * 1.012, .45 * ap);
+            drawArt(c, img, 'brightness(.14) saturate(.5)', X0, Y0, Z, .92 * ap); c.restore();
+          }
+          // light shafts falling from the wheel
+          c.save(); c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 6; i++) { const an = Math.PI / 2 + (i - 2.5) * .22 + Math.sin(t * .7 + i) * .03, L = H * 1.1, w0 = u * .02, w1 = u * (.09 + .03 * Math.sin(t * 2 + i)); const g = c.createLinearGradient(cx, cy, cx + Math.cos(an) * L, cy + Math.sin(an) * L); g.addColorStop(0, `rgba(253,224,71,${(.1 + .035 * n) * fade})`); g.addColorStop(1, 'rgba(253,224,71,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(cx - w0, cy); c.lineTo(cx + Math.cos(an) * L - w1, cy + Math.sin(an) * L); c.lineTo(cx + Math.cos(an) * L + w1, cy + Math.sin(an) * L); c.lineTo(cx + w0, cy); c.fill(); }
+          c.restore();
+          // the ground gives way a little more with every adaptation
+          c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+          cracks.forEach((pts, i) => { const k = clamp((n - i * .55) / 2.2); if (k <= 0) return; const m = Math.max(1, Math.floor(k * (pts.length - 1))); c.beginPath(); c.moveTo(cx + pts[0][0] * u * 1.4, H + 4); for (let j = 1; j <= m; j++) c.lineTo(cx + pts[j][0] * u * 1.4, H + 4 + pts[j][1] * u * 1.4); c.globalAlpha = .35 * fade; c.strokeStyle = 'rgb(245,158,11)'; c.lineWidth = 6; c.stroke(); c.globalAlpha = .9 * fade; c.strokeStyle = 'rgb(255,243,199)'; c.lineWidth = 1.5; c.stroke(); });
+          TK.forEach(k => { const d = t - k; if (d < 0 || d > .7) return; const q = d / .7; glow(c, cx, H, u * (.2 + .6 * eOut(q)), '251,146,60', .5 * (1 - q), .2); });
+          c.restore(); c.globalAlpha = 1;
+          speedLines(c, S, cx, cy - u * .02, u * .24, 60, .2 * sstep(4.6, 4.85, t), '255,243,199', 6);
+        },
+        post(c, S) {
+          cutIn(c, S, img, 4.12, .7, { dir: 1, rgb: '245,158,11', deep: '40,22,4' });
+          impactAt(c, S, img, [4.96, 5.01, 5.16, 5.21], 33);
+        }
+      };
+    },
+    diavolo(fx, side) {
+      const imgD = portrait(getDiavoloSvg(side)), B = fx.B, rnd = rngFor(4242);
+      const frozen = mk(46, i => ({ x: rnd(), y: rnd(), s: .006 + rnd() * .018, rot: rnd() * TAU, seed: 900 + i, drop: rnd() < .45 }));
+      return {
+        camera: t => { const tb = t - B; if (tb >= 0) { const k = eOut(lin(0, .3, tb)); return { z: lerp(1.18, .95, k) + .05 * sstep(.3, 1.6, tb), r: .03 * (1 - k) }; }
+          const ts = sstep(3.1, 3.3, t) * (1 - sstep(4.6, 4.75, t));
+          return { z: 1 + .05 * sstep(1.95, 2.6, t) * (1 - sstep(2.95, 3.1, t)) + .1 * ts + .14 * sstep(4.7, B, t), r: -.04 * ts + .03 * sstep(5.3, B, t) }; },
+        pre(c, S) {
+          const { t, tb, u, cx, cy, W, H } = S; if (tb >= 0) return;
+          // King Crimson towers behind Epitaph and the erased time
+          const kcA = (sstep(1.95, 2.3, t) * (1 - sstep(2.95, 3.1, t)) * .32) + sstep(3.1, 3.4, t) * (1 - sstep(4.6, 4.8, t)) * .42;
+          if (kcA > .01) { const Z = u * 1.6; drawArt(c, imgD, 'brightness(.55) saturate(1.6) contrast(1.2)', cx - Z / 2, cy - Z * .1, Z, kcA); }
+          // the world hangs frozen: debris and droplets stopped mid-air
+          const fz = sstep(3.1, 3.35, t) * (1 - sstep(4.65, 4.8, t));
+          if (fz > .01) { c.save(); c.globalCompositeOperation = 'source-over'; frozen.forEach((f, i) => { const jit = Math.sin(t * 40 + i) * .6; const x = f.x * W + jit, y = f.y * H; c.globalAlpha = fz * .85;
+            if (f.drop) { c.fillStyle = 'rgb(225,29,72)'; c.beginPath(); c.ellipse(x, y, u * f.s * .5, u * f.s * .8, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(x - u * f.s * .15, y - u * f.s * .3, u * f.s * .15, 0, TAU); c.fill(); }
+            else { shardPath(c, x, y, u * f.s, f.rot, f.seed); c.fillStyle = 'rgb(28,10,16)'; c.fill(); c.strokeStyle = 'rgb(251,113,133)'; c.lineWidth = 1; c.stroke(); } }); c.restore(); c.globalAlpha = 1; }
+          speedLines(c, S, cx, cy, u * .18, 80, .3 * sstep(5.2, 5.4, t), '254,205,211', 8);
+        },
+        post(c, S) {
+          const { t, tb, u, cx, cy } = S;
+          impactAt(c, S, imgD, [1.56, 1.61], 41);
+          cutIn(c, S, imgD, 3.18, .78, { dir: -1, rgb: '225,29,72', deep: '40,4,14' });
+          // King Crimson's fist comes straight at the camera
+          if (t > 5.3 && tb < .12) { const k = eIn(lin(5.3, B, t)), s = u * (.08 + .5 * k); drawGoldFist(c, cx, cy, s, -Math.PI / 2 + .25, sstep(5.3, 5.4, t) * (1 - lin(0, .12, Math.max(0, tb))), FIST_CRIMSON); }
+          impactAt(c, S, imgD, [5.52, 5.57], 47);
+        }
+      };
+    },
+    giorno(fx, side) {
+      const imgGE = portrait(getGiornoSvg(side, false)), imgGER = portrait(getGiornoSvg(side, true)), B = fx.B, base = fx.draw, rnd = rngFor(5151);
+      const bgFists = mk(40, i => ({ t: 3.3 + 1.55 * (i / 40), x: (rnd() - .5) * 1.1, y: (rnd() - .5) * .8, s: .025 + rnd() * .03, ang: (rnd() - .5) * 1 + (rnd() < .5 ? 0 : Math.PI) }));
+      return {
+        camera: t => { const tb = t - B; if (tb >= 0) { const k = eOut(lin(0, .3, tb)); return { z: lerp(1.15, .95, k) + .05 * sstep(.3, 1.6, tb), r: 0 }; }
+          const rew = sstep(4.85, B, t);
+          return { z: 1 + .05 * sstep(1.75, 2.3, t) + .08 * sstep(3.3, 4.85, t) - .1 * rew, r: .03 * sstep(3.3, 4.8, t) * (1 - rew) - .05 * Math.sin(Math.PI * rew) }; },
+        letterbox: t => sstep(.1, .7, t) * (1 - sstep(B, B + .35, t)),
+        pre(c, S) {
+          const { t, tb, u, cx, cy } = S; if (tb >= 0) return;
+          // Return to Zero: the whole sequence plays itself backwards
+          if (t > 4.85) {
+            const tr = 4.85 * (1 - eIn(lin(4.85, B - .04, t)) * .98);
+            const S2 = Object.assign({}, S, { t: tr, tb: tr - B, cap() {}, flash() {} });
+            // draw the rewound frame unfiltered offscreen, then grade it in one filtered blit (a filter on every draw call is far too slow)
+            const oc = this._rw || (this._rw = document.createElement('canvas')); if (oc.width !== c.canvas.width || oc.height !== c.canvas.height) { oc.width = c.canvas.width; oc.height = c.canvas.height; }
+            const o = oc.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, oc.width, oc.height); o.setTransform(c.getTransform());
+            this.pre.call(this, o, S2); base(o, S2);
+            c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'grayscale(.75) contrast(1.15) brightness(.9)'; c.globalAlpha = .85; c.drawImage(oc, 0, 0); c.restore();
+            // rewind scan lines
+            const R = rngFor(Math.floor(t * 30)); c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 14; i++) { const y = R() * S.H; c.fillStyle = `rgba(253,224,71,${.08 + R() * .12})`; c.fillRect(0, y, S.W, 1 + R() * 3); } c.restore();
+            return;
+          }
+          // Requiem rises behind its halo
+          const rq = sstep(1.95, 2.5, t) * (1 - sstep(4.6, 4.85, t));
+          if (rq > .01) { const Z = u * 1.25, rise = u * .1 * (1 - eOut(lin(1.95, 3, t))); drawArt(c, imgGER, 'saturate(1.2)', cx - Z / 2, cy - Z * .3 + rise, Z, .55 * rq); }
+          // MUDA in depth: a second, out-of-focus barrage behind the main one
+          if (t > 3.25 && t < 5.0) { bgFists.forEach(f => { const d = t - f.t; if (d < 0 || d > .25) return; drawGoldFist(c, cx + f.x * u, cy + f.y * u, u * f.s, f.ang, .38 * (1 - d / .25)); }); }
+          speedLines(c, S, cx, cy, u * .2, 80, .22 * sstep(3.3, 3.6, t) * (1 - sstep(4.75, 4.9, t)), '254,240,138', 12);
+        },
+        post(c, S) {
+          if (S.t > 4.85 && S.tb < 0) return;
+          impactAt(c, S, imgGE, [1.75, 1.8], 51);
+          cutIn(c, S, imgGER, 2.32, .8, { dir: 1, rgb: '234,179,8', deep: '44,30,4' });
+          impactAt(c, S, imgGER, [3.7, 4.1, 4.5], 57);
+        }
+      };
+    },
+
+    // Generic checkmate: the mating net, staged on a chessboard in perspective
+    generic(fx, side) {
+      const B = fx.B, loser = side === 'w' ? 'b' : 'w', W8 = side === 'w';
+      const imgK = portrait(getPieceSvg(loser, 'k')), imgQ = portrait(getPieceSvg(side, 'q'));
+      const rim = W8 ? '165,243,252' : '196,181,253', rim2 = W8 ? '250,204,21' : '244,114,182';
+      // the mating pair flanks the King from the back ranks (kept near the centre so it frames on a phone too)
+      const ATK = [
+        { img: portrait(getPieceSvg(side, 'r')), x: -2, z: 6.5, t: 1.1 },
+        { img: portrait(getPieceSvg(side, 'q')), x: 2, z: 6.5, t: 1.5 }
+      ];
+      const ZN = 1.5, ZK = 4;
+      const stage = S => { const { u, cx, cy } = S, f = u * 1.2, yh = cy - u * .12, base = cy + .4 * u * .347, h = (base - yh) * ZK / f; return { f, yh, h, cx }; };
+      const proj = (g, x, z, dy = 0) => [g.cx + x * g.f / z, g.yh + g.h * g.f / z + dy];
+      const kick = t => ATK.reduce((a, p) => a + (t >= p.t ? Math.exp(-(t - p.t) * 10) : 0), 0) + (t >= .4 ? Math.exp(-(t - .4) * 10) : 0);
+      return {
+        camera: t => { const tb = t - B; if (tb >= 0) { const k = eOut(lin(0, .3, tb)); return { z: lerp(1.14, .96, k) + .04 * sstep(.3, 1.8, tb), r: 0 }; }
+          return { z: 1 + .035 * sstep(0, 1, t) + .018 * kick(t) + .13 * eIn(lin(2.7, B, t)), r: .022 * sstep(2.7, 3.7, t) * Math.sin(t * 3.1), x: 0, y: -S0.u * .02 * sstep(2.7, B, t) }; },
+        letterbox: t => sstep(.05, .6, t) * (1 - sstep(B, B + .35, t)),
+        pre(c, S) {
+          const { t, tb, u, W, H, cx, cy } = S, g = stage(S);
+          const live = tb < 0 ? sstep(0, .5, t) : 1 - sstep(.8, 2.4, tb);
+          c.save(); c.globalCompositeOperation = 'source-over';
+          // backdrop
+          c.globalAlpha = .6 * sstep(0, .4, t) * (1 - sstep(.2, 1.6, Math.max(0, tb))); c.fillStyle = 'rgb(9,7,16)'; c.fillRect(-W, -H, W * 3, H * 3); c.globalAlpha = 1;
+          // the board, rows fading in from the horizon; after the shatter a ripple runs out through it
+          if (live > .01) {
+            const rip = (x, z) => { if (tb < 0) return 0; const d = Math.hypot(x, z - ZK), front = tb * 9; return d > front ? 0 : u * .045 * Math.sin(d * 2.1 - tb * 13) * Math.exp(-tb * 1.6) / (1 + d * .25); };
+            const V = []; for (let j = 0; j <= 8; j++) { V.push([]); for (let i = 0; i <= 8; i++) { const x = i - 4.5, z = ZN + j; V[j].push(proj(g, x, z, rip(x, z))); } }
+            for (let j = 7; j >= 0; j--) {
+              const z = ZN + j + .5, rowIn = sstep(.05 * (8 - j), .05 * (8 - j) + .3, t), fog = (1 - lin(2, 9.5, z) * .75) * (.45 + .55 * sstep(1.6, 3.6, z));
+              for (let i = 0; i < 8; i++) {
+                const light = (i + j) % 2 === 0, dk = Math.hypot(i - 4, j + ZN + .5 - ZK), spot = Math.exp(-dk * dk * .18);
+                const a = live * rowIn * fog * (light ? .13 + .3 * spot : .3 + .2 * spot);
+                if (a <= .005) continue;
+                c.fillStyle = light ? `rgba(239,231,214,${a})` : `rgba(91,74,139,${a})`;
+                c.beginPath(); c.moveTo(...V[j][i]); c.lineTo(...V[j][i + 1]); c.lineTo(...V[j + 1][i + 1]); c.lineTo(...V[j + 1][i]); c.closePath(); c.fill();
+              }
+            }
+            // grid lines catch the light
+            c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(${rim},${.22 * live})`; c.lineWidth = 1; c.beginPath();
+            for (let j = 0; j <= 8; j++) { c.moveTo(...V[j][0]); for (let i = 1; i <= 8; i++) c.lineTo(...V[j][i]); }
+            for (let i = 0; i <= 8; i++) { c.moveTo(...V[0][i]); for (let j = 1; j <= 8; j++) c.lineTo(...V[j][i]); }
+            c.stroke();
+            // the King's square burns red while he is in check
+            if (tb < 0) { const chk = sstep(.4, .55, t) * (.45 + .3 * Math.sin(t * 9) + .25 * kick(t));
+              c.fillStyle = `rgba(239,68,68,${.35 * chk})`; c.beginPath(); const q = [[-.5, ZK - .5], [.5, ZK - .5], [.5, ZK + .5], [-.5, ZK + .5]].map(([x, z]) => proj(g, x, z)); c.moveTo(...q[0]); q.slice(1).forEach(p => c.lineTo(...p)); c.closePath(); c.fill(); }
+            c.globalCompositeOperation = 'source-over';
+          }
+          if (tb < 0) {
+            // spotlight from above onto the King
+            const [bx, by] = proj(g, 0, ZK), sp = sstep(.1, .5, t) * (1 - sstep(3.5, B, t));
+            if (sp > .01) { c.globalCompositeOperation = 'lighter'; const gr = c.createLinearGradient(0, -H * .1, 0, by); gr.addColorStop(0, `rgba(${rim},0)`); gr.addColorStop(1, `rgba(${rim},${.13 * sp})`);
+              c.fillStyle = gr; c.beginPath(); c.moveTo(bx - u * .05, -H * .1); c.lineTo(bx + u * .05, -H * .1); c.lineTo(bx + u * .26, by); c.lineTo(bx - u * .26, by); c.closePath(); c.fill();
+              c.save(); c.translate(bx, by); c.scale(1, .22); glow(c, 0, 0, u * .32, rim, .35 * sp, .3); c.restore(); c.globalCompositeOperation = 'source-over'; }
+            // landing dust for the King
+            const kd = lin(.4, .9, t); if (kd > 0 && kd < 1) { c.save(); c.translate(bx, by); c.scale(1, .24); ring(c, 0, 0, u * (.08 + .3 * eOut(kd)), 3 * (1 - kd) + 1, '239,231,214', .7 * (1 - kd)); c.restore(); }
+          }
+          // the mating net: attackers drop onto their squares and lock their lines onto the King
+          const [kx0, ky0] = proj(g, 0, ZK), kc = [kx0, ky0 - u * .4 * .5];
+          const out = tb < 0 ? 0 : eOut(lin(0, .9, tb)), fadeOut = tb < 0 ? 1 : 1 - lin(.05, .7, tb);
+          ATK.slice().sort((a, b) => b.z - a.z).forEach((p, idx) => {
+            const k = lin(p.t - .22, p.t, t); if (k <= 0 || fadeOut <= 0) return;
+            const s = u * .4 * ZK / p.z, [px, py0] = proj(g, p.x * (1 + out * .6), p.z), py = py0 - u * .7 * (1 - eOut(k)) * (ZK / p.z) , land = t - p.t;
+            // line of attack
+            if (tb < 0 && land > .05) {
+              const gk = eOut(lin(.05, .25, land)), ax = px, ay = py - s * .5, ex = lerp(ax, kc[0], gk), ey = lerp(ay, kc[1], gk);
+              const pulseA = (.55 + .25 * Math.sin(t * 12 + idx)) * (1 - sstep(3.5, B, t));
+              c.globalCompositeOperation = 'lighter'; seg(c, ax, ay, ex, ey, u * .028, rim, .22 * pulseA); seg(c, ax, ay, ex, ey, u * .009, rim, .6 * pulseA); seg(c, ax, ay, ex, ey, 2.2, '255,255,255', pulseA);
+              for (let m = 0; m < 4; m++) { const q = ((t * 1.4 + m / 4 + idx * .13) % 1) * gk; glow(c, lerp(ax, kc[0], q), lerp(ay, kc[1], q), u * .018, rim2, .8 * pulseA, 1); }
+              c.globalCompositeOperation = 'source-over';
+            }
+            // dust ring where it lands
+            if (land > 0 && land < .5) { c.save(); c.translate(px, py0); c.scale(1, .24); ring(c, 0, 0, s * (.2 + .8 * eOut(land / .5)), 2.5 * (1 - land / .5) + .8, '239,231,214', .65 * (1 - land / .5)); c.restore(); }
+            c.save(); c.globalAlpha = sstep(0, .3, k) * fadeOut;
+            drawArt(c, p.img, `drop-shadow(0 0 ${Math.max(4, s * .04).toFixed(0)}px rgb(${rim}))`, px - s / 2, py - s * .907, s);
+            c.restore();
+          });
+          // final charge: focus lines on the King
+          if (tb < 0) speedLines(c, S, kc[0], kc[1] + u * .05, u * .22, 90, .3 * sstep(2.7, 3.0, t), '239,231,214', 31);
+          c.restore();
+        },
+        post(c, S) {
+          cutIn(c, S, imgQ, 1.95, .8, { dir: W8 ? 1 : -1, rgb: W8 ? '125,211,252' : '167,139,250', deep: W8 ? '10,22,44' : '28,14,50' });
+          impactAt(c, S, imgK, [3.3, 3.55], 61);
+        }
+      };
+    }
+  };
+  let S0 = { u: 1 }; // last frame's stage, for camera functions that scale with the screen
+  function cine(kind, fx, opts) {
+    const make = CINE[kind]; if (!make) return fx;
+    const side = opts && opts.winner === 'b' ? 'b' : 'w', layer = make(fx, side), base = fx.draw;
+    fx.camera = layer.camera; fx.letterbox = layer.letterbox; fx.cine = true;
+    fx.draw = (c, S) => { S0 = S; layer.pre && layer.pre.call(layer, c, S); base(c, S); layer.post && layer.post(c, S); };
+    return fx;
+  }
+
   // ---------- engine ----------
   let run = null, uid = 0;
   const lastCls = {};
@@ -2170,13 +2714,17 @@ const Victory = (() => {
   function render(r, t) {
     const fx = r.fx, c = r.ctx, S = r.S, W = r.W, H = r.H;
     S.t = t; S.tb = t - fx.B; S.W = W; S.H = H; S.u = Math.min(W, H); S.cx = W / 2; S.cy = H * .46;
-    S.stop = false; S.skipFlash = false; r.flashA = 0; r.capText = ''; r.capA = 0;
+    S.stop = false; S.skipFlash = false; S.impact = false; r.flashA = 0; r.capText = ''; r.capA = 0;
     const amp = shakeAmp(r, t);
     const ox = amp * (Math.sin(t * 71.3) + .6 * Math.sin(t * 113.1 + 2.1)) * .62, oy = amp * (Math.sin(t * 67.7 + 1.3) + .6 * Math.sin(t * 127.9 + 4.2)) * .62, rot = amp * Math.sin(t * 59.1 + .7) * .018;
     c.setTransform(r.dpr, 0, 0, r.dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H);
     c.save(); c.translate(ox, oy);
+    const cam = fx.camera && !r.reduced ? fx.camera(t) : null;
+    if (cam) { c.translate(S.cx + (cam.x || 0), S.cy + (cam.y || 0)); c.rotate(cam.r || 0); c.scale(cam.z || 1, cam.z || 1); c.translate(-S.cx, -S.cy); }
     fx.draw(c, S);
     c.restore();
+    if (S.impact) r.flashA = 0;
+    postFX(r, t);
     if (window.SFX) SFX.tick(r, t); // sound cues ride the same clock
     // the reveal happens in the same frame the explosion is drawn
     if (!r.boomed && t >= fx.B) boom(r);
@@ -2187,8 +2735,32 @@ const Victory = (() => {
     if (r.flashA > .004) { r.flashEl.style.background = `rgb(${r.flashRGB})`; r.flashEl.style.opacity = Math.min(1, r.flashA); r.flashOn = true; }
     else if (r.flashOn) { r.flashEl.style.opacity = 0; r.flashOn = false; }
     if (r.capText !== r.capShown || r.capCls !== r.capClsShown) { r.capEl.textContent = r.capText; r.capEl.className = r.capCls || ''; r.capShown = r.capText; r.capClsShown = r.capCls; }
-    r.capEl.style.opacity = r.capA > .004 ? r.capA : 0; r.capEl.style.transform = `scale(${(1 + (1 - r.capA) * .08).toFixed(3)})`;
+    r.capEl.style.opacity = r.capA > .004 ? (r.capA * .8).toFixed(3) : 0;
     r.hintEl.style.opacity = (!r.boomed && fx.B > 3 && t > .9 && t < fx.B - .5) ? 1 : 0;
+  }
+
+  // post-processing: bloom, chromatic split on the explosion, widescreen bars, film grain
+  const grainCv = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 160; const x = cv.getContext('2d'), d = x.createImageData(160, 160); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() < .5 ? 0 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = Math.random() * 90; } x.putImageData(d, 0, 0); return cv; })();
+  function offscreen(r, key, w, h) { let o = r[key]; if (!o) { const cv = document.createElement('canvas'); o = r[key] = { cv, x: cv.getContext('2d') }; } if (o.cv.width !== w || o.cv.height !== h) { o.cv.width = w; o.cv.height = h; } return o; }
+  function postFX(r, t) {
+    const fx = r.fx, c = r.ctx, cv = r.cv, tb = t - fx.B;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'none';
+    const bl = offscreen(r, 'bloom', Math.max(1, Math.round(cv.width / 4)), Math.max(1, Math.round(cv.height / 4)));
+    bl.x.globalCompositeOperation = 'copy'; bl.x.filter = 'blur(5px)'; bl.x.drawImage(cv, 0, 0, bl.cv.width, bl.cv.height); bl.x.filter = 'none';
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = r.S.impact ? 0 : fx.cine ? .5 : .32; if (c.globalAlpha) c.drawImage(bl.cv, 0, 0, cv.width, cv.height);
+    if (fx.cine && tb >= 0 && tb < .55) {
+      const k = 1 - tb / .55, d = Math.round(11 * k * r.dpr), cp = offscreen(r, 'chroma', cv.width, cv.height);
+      cp.x.globalCompositeOperation = 'copy'; cp.x.drawImage(cv, 0, 0);
+      c.globalAlpha = .42 * k;
+      c.filter = 'sepia(1) saturate(9) hue-rotate(-45deg)'; c.drawImage(cp.cv, -d, 0);
+      c.filter = 'sepia(1) saturate(9) hue-rotate(150deg)'; c.drawImage(cp.cv, d, 0);
+      c.filter = 'none';
+    }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    const lb = fx.letterbox ? fx.letterbox(t) : 0;
+    if (lb > .001) { const h = Math.round(r.H * .085 * lb * r.dpr); c.fillStyle = 'rgb(8,6,12)'; c.fillRect(0, 0, cv.width, h); c.fillRect(0, cv.height - h, cv.width, h); }
+    if (fx.cine && tb < 2.4) { c.globalAlpha = .06 * (1 - lin(1.2, 2.4, tb)); c.fillStyle = c.createPattern(grainCv, 'repeat'); c.translate(Math.random() * 160, Math.random() * 160); c.fillRect(-160, -160, cv.width + 320, cv.height + 320); }
+    c.restore();
   }
 
   function finish(r) {
@@ -2212,7 +2784,8 @@ const Victory = (() => {
   function play(kind, opts) {
     clear();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fx = ({ gojo: makeGojo, maho: makeMaho, diavolo: makeDiavolo, giorno: makeGiorno }[kind] || makeGeneric)(opts);
+    const makers = { gojo: makeGojo, maho: makeMaho, diavolo: makeDiavolo, giorno: makeGiorno }, k = makers[kind] ? kind : 'generic';
+    const fx = cine(k, (makers[k] || makeGeneric)(opts), opts);
     const cv = el('victory-canvas'), m = el('modal');
     const r = run = { id: ++uid, fx, cv, ctx: cv.getContext('2d'), t0: null, offset: 0, boomed: false, done: false, reduced, raf: 0,
       app: el('app-root'), card: m.querySelector('.modal-card'), flashEl: el('victory-flash'), capEl: el('victory-caption'), hintEl: el('victory-hint'),
@@ -2293,12 +2866,22 @@ const BoardFX = (() => {
   const makeSparks = (n, seed) => { const R = rng(seed); return Array.from({ length: n }, () => ({ a: R() * TAU, sp: .35 + R() * .9, sz: 1 + R() * 2.2, c: Math.floor(R() * 3) })); };
   const sparks = (x, y, list, t, life, reach, cols) => { if (t < 0 || t > life) return; const k = t / life; for (const p of list) { const d = reach * p.sp * eOut(k), d0 = reach * p.sp * eOut(Math.max(0, k - .07)); line(x + Math.cos(p.a) * d0, y + Math.sin(p.a) * d0, x + Math.cos(p.a) * d, y + Math.sin(p.a) * d, p.sz * (1 - k * .5), cols[p.c % cols.length], Math.pow(1 - k, 1.2)); } };
   const SQ = s => { const { r, c } = toRC(s), cell = W / 8, vr = orientation === 'w' ? r : 7 - r, vc = orientation === 'w' ? c : 7 - c; return [(vc + .5) * cell, (vr + .5) * cell]; };
-  const wheel = (x, y, R, rot, a, rgb = '253,224,71') => {
-    if (a <= .01 || R < 1) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.moveTo(R * .3, 0); ctx.arc(0, 0, R * .3, 0, TAU);
-    for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4, ca = Math.cos(an), sa = Math.sin(an); ctx.moveTo(ca * R * .3, sa * R * .3); ctx.lineTo(ca * R * 1.22, sa * R * 1.22); ctx.moveTo(ca * R * 1.36 + R * .1, sa * R * 1.36); ctx.arc(ca * R * 1.36, sa * R * 1.36, R * .1, 0, TAU); }
+  // Mahoraga's eight-handled Dharma Wheel: double rim, spokes, handles. `used` handles glow; `flash` marks the newest.
+  const wheel = (x, y, R, rot, a, rgb = '253,224,71', used = 0, flash = -1, fl = 0) => {
+    if (a <= .01 || R < 1) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.moveTo(R * .3, 0); ctx.arc(0, 0, R * .3, 0, TAU);
+    for (let i = 0; i < 8; i++) { const an = -Math.PI / 2 + i * Math.PI / 4, ca = Math.cos(an), sa = Math.sin(an); ctx.moveTo(ca * R * .3, sa * R * .3); ctx.lineTo(ca * R * 1.3, sa * R * 1.3); }
     for (const [w, al] of [[R * .3, .12], [R * .14, .3], [R * .06, 1]]) { ctx.lineWidth = w; ctx.globalAlpha = al * a; ctx.strokeStyle = `rgb(${rgb})`; ctx.stroke(); }
+    ctx.setLineDash([R * .12, R * .09]); ctx.lineWidth = R * .03; ctx.globalAlpha = .7 * a; ctx.beginPath(); ctx.arc(0, 0, R * .82, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    for (let i = 0; i < 8; i++) {
+      const an = -Math.PI / 2 + i * Math.PI / 4, hx = Math.cos(an) * R * 1.42, hy = Math.sin(an) * R * 1.42, lit = i < used;
+      if (lit) glow(hx, hy, R * (.38 + (i === flash ? .5 * fl : 0)), '255,243,199', a * (i === flash ? .7 + .3 * fl : .55));
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(an + Math.PI / 2); ctx.globalAlpha = a;
+      ctx.fillStyle = lit ? 'rgb(255,255,255)' : `rgb(${rgb})`; ctx.fillRect(-R * .16, -R * .11, R * .32, R * .22); ctx.restore();
+    }
     ctx.restore(); ctx.globalAlpha = 1;
   };
+
 
   const EFX = {
     // Gojo: Blue + Red converge on Gojo, then a Hollow Purple beam erases the ray
@@ -2353,7 +2936,9 @@ const BoardFX = (() => {
       const sp = makeSparks(26, seedN++);
       return { dur: 1.5, shake: t => t > .12 ? 3.5 * Math.exp(-(t - .12) * 8) : 0, draw(t) {
         const C = W / 8, [x, y] = SQ(sq), wy = y - C * .85 < C * .5 ? y + C * .85 : y - C * .85, R = C * .34 * eBack(lin(0, .18, t)), a = 1 - lin(1.15, 1.5, t), rot = Math.PI / 4 * eBack(lin(.14, .44, t));
-        add(); glow(x, wy, R * 2.6, '245,158,11', .6 * a); wheel(x, wy, R, rot, a); glow(x, wy, R * .5, '255,243,199', a);
+        const owner = ['w','b'].find(c => maho[c]?.sq === sq), used = owner ? 8 - maho[owner].charges : 0, fl = Math.exp(-Math.max(0, t - .42) * 5) * (t > .42 ? 1 : 0);
+        add(); glow(x, wy, R * 2.6, '245,158,11', .6 * a); wheel(x, wy, R, rot, a, '253,224,71', used, used - 1, fl); glow(x, wy, R * .5, '255,243,199', a);
+        for (let i = 0; i < 8; i++) { const an = -Math.PI / 2 + i * Math.PI / 4, q = lin(.14, .7, t), r0 = C * .42, r1 = r0 + C * .45 * eOut(q); line(x + Math.cos(an) * r0, y + Math.sin(an) * r0, x + Math.cos(an) * r1, y + Math.sin(an) * r1, 2.2, '253,224,71', (1 - q) * .8); }
         const k = lin(.12, .8, t); ring(x, y, C * (.3 + .9 * eOut(k)), 3 * (1 - k) + .5, '253,224,71', (1 - k) * a);
         glow(x, y, C * .85, '245,158,11', .5 * (1 - lin(.1, .7, t)));
         sparks(x, wy, sp, t - .14, .7, C * 1.1, ['255,243,199', '253,224,71', '251,146,60']);
@@ -2380,6 +2965,11 @@ const BoardFX = (() => {
           glow(x, y, C * 1.6 * eOut(lin(0, .3, t)), '244,63,94', .8 * a);
           const k = lin(0, .6, t); ring(x, y, C * (.2 + 1.5 * eOut(k)), 4 * (1 - k) + 1, '254,205,211', 1 - k);
           sparks(x, y, sp, t, .8, C * 1.5, ['244,63,94', '254,226,226', '255,255,255']);
+          { const q = eOut(lin(0, .55, t)), R0 = C * (.4 + 1.3 * q), la = (1 - lin(.25, .9, t)) * .75, st = C * .22;
+            ctx.save(); ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.clip(); ctx.translate(x, y); ctx.rotate(Math.PI / 4);
+            ctx.globalAlpha = la; ctx.strokeStyle = 'rgb(253,164,175)'; ctx.lineWidth = 1.2; ctx.beginPath();
+            for (let v = -R0 * 1.5; v <= R0 * 1.5; v += st) { ctx.moveTo(v, -R0 * 1.5); ctx.lineTo(v, R0 * 1.5); ctx.moveTo(-R0 * 1.5, v); ctx.lineTo(R0 * 1.5, v); }
+            ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1; ring(x, y, R0, 2, '244,63,94', la); }
           if (t < .45) { const g = rng(Math.floor(t * 30) + 3); for (let i = 0; i < 8; i++) { ctx.globalAlpha = .55 * (1 - t / .45); ctx.fillStyle = g() < .5 ? 'rgb(244,63,94)' : 'rgb(255,255,255)'; ctx.fillRect(x - C * 2 + g() * C, y + (g() - .5) * C * 2.4, C * (1.5 + g() * 2.5), 2 + g() * C * .12); } ctx.globalAlpha = 1; }
           text('KING CRIMSON', x, y - C * .78, C * .2, '#fecdd3', lin(.05, .15, t) * a);
         } else {
@@ -2500,6 +3090,8 @@ const BoardFX = (() => {
           for (let i = 0; i < 6; i++) { ctx.rotate(TAU / 6); ctx.fillStyle = i % 2 ? 'rgb(251,207,232)' : 'rgb(254,240,138)'; ctx.beginPath(); ctx.ellipse(C * .22 * bl, 0, C * .2 * bl, C * .1 * bl, 0, 0, TAU); ctx.fill(); }
           ctx.fillStyle = 'rgb(250,204,21)'; ctx.beginPath(); ctx.arc(0, 0, C * .09 * bl, 0, TAU); ctx.fill(); ctx.restore(); add();
           sparks(bx, by, sp, t - .45, .9, C * 1.2, ['254,240,138', '134,239,172', '255,255,255']);
+          for (let i = 0; i < 5; i++) { const an = i * TAU / 5 + t * 1.6, d = C * (.3 + .75 * eOut(lin(.45, 1.4, t))); drawLadybug(ctx, bx + Math.cos(an) * d, by + Math.sin(an) * d * .8, C * .09, an + Math.PI / 2, a * lin(.45, .55, t)); }
+          add();
         }
       } };
     },
@@ -2669,6 +3261,12 @@ document.getElementById('modal-rematch').onclick = resetGame;
 document.getElementById('modal-close').onclick = () => { clearVictoryAnimation(); document.getElementById('modal').classList.add('hidden'); document.getElementById('modal').classList.remove('flex'); };
 document.getElementById('btn-flip').onclick = () => { orientation = orientation==='w'?'b':'w'; updateEvalBar(); renderBoard(); };
 document.getElementById('btn-side').onclick = () => { const old=playerColor; playerColor=oppOf(playerColor); cfg[playerColor]={...cfg[old]}; resetGame(); };
+
+// Passive sections remember whether they're open
+document.querySelectorAll('details.sp-more').forEach(d => {
+  try { if (localStorage.getItem('iwc-passives-' + d.dataset.key) === '1') d.open = true; } catch (e) {}
+  d.addEventListener('toggle', () => { try { localStorage.setItem('iwc-passives-' + d.dataset.key, d.open ? '1' : '0'); } catch (e) {} });
+});
 
 // Sound toggle + unlock audio on the first interaction (browser autoplay rules)
 const soundBtn = document.getElementById('btn-sound');

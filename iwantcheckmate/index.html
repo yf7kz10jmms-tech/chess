@@ -134,62 +134,68 @@
       <!-- Giorno Giovanna -->
       <section id="gi-panel" class="hidden panel sp-panel" style="--c:#eab308;--c2:#fde68a">
         <div class="sp-head">
-          <h3 id="gi-title" class="sp-title">🐞 Giorno Giovanna</h3>
-          <span id="gi-badge" class="sp-badge">GE</span>
+          <div id="gi-portrait" class="sp-portrait" aria-hidden="true"></div>
+          <div class="sp-headtext"><h3 id="gi-title" class="sp-title">Giorno Giovanna</h3><span id="gi-badge" class="sp-badge">GE</span></div>
         </div>
         <p id="gi-desc" class="sp-desc"></p>
-        <div class="ability-grid">
-          <button id="btn-gi-life" class="ability">🌱 Life Giver</button>
-          <button id="btn-gi-ward" class="ability">🐸 Life Reflect</button>
-          <button id="btn-gi-arrow" class="ability">🏹 Arrow 0/3</button>
-          <button id="btn-gi-muda" class="ability ability-strong">👊 MUDA MUDA</button>
+        <div class="ability-list">
+          <button id="btn-gi-life" class="ability"></button>
+          <button id="btn-gi-ward" class="ability"></button>
+          <button id="btn-gi-arrow" class="ability"></button>
+          <button id="btn-gi-muda" class="ability ability-strong"></button>
         </div>
-        <div class="sp-meta"><span id="gi-cd1"></span><span id="gi-cd2"></span></div>
+        <details class="sp-more" data-key="gi"><summary><span>Passive abilities</span><span id="gi-passives-live" class="live-pill hidden"></span></summary><ul id="gi-passives" class="sp-passives"></ul></details>
         <div id="gi-banner" class="hidden banner"></div>
       </section>
 
       <!-- Doppio / Diavolo / King Crimson -->
       <section id="kc-panel" class="hidden panel sp-panel" style="--c:#f43f5e;--c2:#fecdd3">
         <div class="sp-head">
-          <h3 id="kc-title" class="sp-title">🎭 Doppio / Diavolo</h3>
-          <span id="kc-badge" class="sp-badge">Disguised</span>
+          <div id="kc-portrait" class="sp-portrait" aria-hidden="true"></div>
+          <div class="sp-headtext"><h3 id="kc-title" class="sp-title">Vinegar Doppio</h3><span id="kc-badge" class="sp-badge">Disguised</span></div>
         </div>
-        <p id="kc-desc" class="sp-desc">Replaces the f-file Bishop with a disguised Pawn. Hidden until he's revealed or switches form.</p>
-        <div id="kc-hide-box" class="hidden">
+        <p id="kc-desc" class="sp-desc"></p>
+        <div id="kc-hide-box" class="hidden sp-privacy">
           <button id="btn-kc-privacy" class="btn btn-quiet btn-block">🙈 Hide secret square</button>
         </div>
-        <div class="ability-grid">
-          <button id="btn-kc-switch" class="ability">🔄 Switch Form</button>
-          <button id="btn-kc-swap" class="ability">📞 Pawn Swap</button>
-          <button id="btn-kc-epitaph" class="ability">👁️ Epitaph</button>
-          <button id="btn-kc-erase" class="ability ability-strong">⏱️ Time Erase</button>
+        <div class="ability-list">
+          <button id="btn-kc-switch" class="ability"></button>
+          <button id="btn-kc-swap" class="ability"></button>
+          <button id="btn-kc-epitaph" class="ability"></button>
+          <button id="btn-kc-erase" class="ability ability-strong"></button>
         </div>
-        <div class="sp-meta"><span id="kc-cd1">Switch: 0 | Swap: 0</span><span id="kc-cd2">Epitaph: 0 | Erase: 0</span></div>
+        <details class="sp-more" data-key="kc"><summary><span>Passive abilities</span><span id="kc-passives-live" class="live-pill hidden"></span></summary><ul id="kc-passives" class="sp-passives"></ul></details>
         <div id="kc-action-banner" class="hidden banner"></div>
       </section>
 
       <!-- Gojo Satoru -->
       <section id="gojo-panel" class="hidden panel sp-panel" style="--c:#38bdf8;--c2:#bae6fd">
         <div class="sp-head">
-          <h3 id="gojo-title" class="sp-title">🤞 Limitless Gojo</h3>
-          <span id="gojo-badge" class="sp-badge">Active</span>
+          <div id="gojo-portrait" class="sp-portrait" aria-hidden="true"></div>
+          <div class="sp-headtext"><h3 id="gojo-title" class="sp-title">Gojo Satoru</h3><span id="gojo-badge" class="sp-badge">Active</span></div>
         </div>
-        <div class="ability-grid">
-          <button id="btn-hp" class="ability ability-strong">🟣 Hollow Purple</button>
-          <button id="btn-uv" class="ability">🌌 Unlimited Void</button>
+        <p id="gojo-desc" class="sp-desc">The strongest. Replaces the queenside Rook and moves like one.</p>
+        <div class="ability-list">
+          <button id="btn-hp" class="ability ability-strong"></button>
+          <button id="btn-uv" class="ability"></button>
         </div>
-        <div class="sp-meta"><span id="hp-cd">Purple: Ready</span><span id="uv-cd">Void: 1/1</span></div>
+        <details class="sp-more" data-key="gojo"><summary><span>Passive abilities</span><span id="gojo-passives-live" class="live-pill hidden"></span></summary><ul id="gojo-passives" class="sp-passives"></ul></details>
         <div id="hp-banner" class="hidden banner">Click a square along a rank or file to fire Hollow Purple.</div>
       </section>
 
       <!-- Mahoraga -->
       <section id="maho-panel" class="hidden panel sp-panel" style="--c:#f5a524;--c2:#fde68a">
         <div class="sp-head">
-          <h3 id="maho-title" class="sp-title">☸️ Dharma Wheel</h3>
-          <span id="maho-charges" class="sp-badge">8 / 8</span>
+          <div id="maho-portrait" class="sp-portrait" aria-hidden="true"></div>
+          <div class="sp-headtext"><h3 id="maho-title" class="sp-title">Mahoraga</h3><span id="maho-charges" class="sp-badge">8 / 8</span></div>
         </div>
-        <div id="maho-threat" class="hidden banner"></div>
-        <div id="maho-adapts" class="adapt-row"></div>
+        <p id="maho-desc" class="sp-desc"></p>
+        <div class="wheel-block">
+          <div class="wheel-label">Dharma Wheel</div>
+          <div id="maho-adapts" class="wheel8"></div>
+        </div>
+        <div id="maho-threat" class="threat"></div>
+        <details class="sp-more" data-key="maho"><summary><span>Passive abilities</span><span id="maho-passives-live" class="live-pill hidden"></span></summary><ul id="maho-passives" class="sp-passives"></ul></details>
       </section>
 
       <!-- Bot twist / match info -->

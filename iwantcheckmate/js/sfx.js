@@ -233,6 +233,14 @@ window.SFX = (() => {
     boom_giorno(t, b) { boom(b, t); [523.3, 659.3, 784, 1046.5, 1318.5, 1568].forEach((f, i) => tone(b, { t: t + .1 + i * .06, type: 'triangle', f, dur: 1.6, gain: .07, wet: .8 })); tone(b, { t, f: 1046.5, dur: 3, gain: .08, wet: 1 }); },
 
     // ---- win-screen cues (fired on the animation's own clock) ----
+    cutin(t, b) { // a manga panel slashes across the screen
+      noise(b, { t, f: 500, f2: 6000, q: 2, dur: .2, a: .17, mode: 'swell', gain: .35, wet: .2 });
+      tone(b, { t: t + .17, f: 260, f2: 70, dur: .18, gain: .5, dist: 3, wet: .2 }); noise(b, { t: t + .17, type: 'highpass', f: 3500, dur: .08, gain: .35, wet: .3 });
+      tone(b, { t: t + .17, f: 2637, dur: .5, a: .002, gain: .05, wet: .7 });
+    },
+    impact(t, b) { // anime impact frame: a dry, heavy hit
+      tone(b, { t, f: 190, f2: 38, dur: .28, gain: .85, dist: 8, wet: .25 }); noise(b, { t, type: 'highpass', f: 2200, dur: .07, gain: .55, wet: .2 }); noise(b, { t, dur: .1, f: 700, q: .8, gain: .5, wet: .2 });
+    },
     gojo_infinity(t, b) { [196, 293.7, 392].forEach((f, i) => tone(b, { t, f, dur: 1.1, a: .35, gain: .05, detune: i * 4, vib: [3, 2], wet: .9 })); noise(b, { t, f: 2500, q: 6, dur: 1, a: .4, gain: .06, wet: .9 }); },
     gojo_blue(t, b) {
       tone(b, { t, f: 330, dur: 2.4, a: .2, mode: 'hold', gain: .1, vib: [9, 14], wet: .6 });
@@ -250,6 +258,8 @@ window.SFX = (() => {
     kc_windup(t, b) { shatter(b, t, .5); tone(b, { t, f: 40, f2: 180, dur: .75, a: .7, mode: 'swell', gain: .3, dist: 3, wet: .3 }); },
     boom_diavolo(t, b) { boom(b, t); shatter(b, t, 1.2); tone(b, { t, f: 180, f2: 34, dur: .6, gain: .7, dist: 10, wet: .35 }); },
     generic_riser(t, b) { riser(b, t, 1.6, .7); },
+    piece_land(t, b) { tone(b, { t, f: 120, f2: 46, dur: .22, gain: .6, dist: 2, wet: .25 }); noise(b, { t, type: 'lowpass', f: 900, dur: .14, gain: .35, wet: .3 }); tone(b, { t: t + .01, f: 1568, dur: .35, a: .002, gain: .03, wet: .8 }); },
+    generic_charge(t, b) { riser(b, t, 1.3, .85); tone(b, { t, f: 52, f2: 34, dur: 1.3, a: 1, mode: 'swell', gain: .4, wet: .2 }); },
     heartbeat(t, b) { tone(b, { t, f: 75, f2: 42, dur: .16, gain: .7, wet: .1 }); tone(b, { t: t + .15, f: 68, f2: 40, dur: .14, gain: .45, wet: .1 }); },
     crack(t, b) { noise(b, { t, type: 'highpass', f: 3000, dur: .08, gain: .4, wet: .3 }); for (let i = 0; i < 5; i++) tone(b, { t: t + R() * .4, f: 3000 + R() * 4000, dur: .15, a: .001, gain: .03, wet: .5 }); },
     boom_generic(t, b) { boom(b, t, .75); shatter(b, t, 1); [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => tone(b, { t: t + .12 + i * .07, type: 'triangle', f, dur: 1.2, gain: .08, wet: .7 })); }
@@ -257,11 +267,11 @@ window.SFX = (() => {
 
   // Cue sheets for the win animations — times match the visual timelines exactly.
   const CUES = {
-    gojo: [[.05, 'gojo_infinity'], [.75, 'gojo_blue'], [1.75, 'gojo_red'], [3.2, 'gojo_spiral'], [4.65, 'gojo_charge'], [5.9, 'boom_gojo']],
-    maho: [[0, 'maho_rumble'], ...[1.25, 2.0, 2.65, 3.2, 3.65, 4.02, 4.34, 4.62].map((tk, i) => [tk - .14, 'mahoraga_adapt', { p: 1 + i * .045 }]), [4.95, 'mahoraga_slash'], [5.15, 'mahoraga_slash'], [5.28, 'maho_riser'], [5.7, 'boom_maho']],
-    diavolo: [[.3, 'doppio_ring', { n: 1 }], [.85, 'doppio_ring', { n: 1 }], [1.4, 'doppio_ring', { n: 1 }], [1.55, 'diavolo_switch'], [1.95, 'epitaph'], [3.1, 'kc_timestop'], [3.2, 'kc_menace'], [4.7, 'kc_windup'], [5.75, 'boom_diavolo']],
-    giorno: [[0, 'gi_bloom'], [1.4, 'stand_arrow'], [2.0, 'gi_requiem'], [3.3, 'gi_muda'], [4.85, 'return_to_zero'], [5.8, 'boom_giorno']],
-    generic: [[0, 'generic_riser'], [.32, 'heartbeat'], [.78, 'heartbeat'], [.85, 'crack'], [1.07, 'crack'], [1.2, 'heartbeat'], [1.29, 'crack'], [1.7, 'boom_generic']]
+    gojo: [[3.25, 'cutin'], [4.74, 'impact'], [.05, 'gojo_infinity'], [.75, 'gojo_blue'], [1.75, 'gojo_red'], [3.2, 'gojo_spiral'], [4.65, 'gojo_charge'], [5.9, 'boom_gojo']],
+    maho: [[4.12, 'cutin'], [4.96, 'impact'], [5.16, 'impact'], [0, 'maho_rumble'], ...[1.25, 2.0, 2.65, 3.2, 3.65, 4.02, 4.34, 4.62].map((tk, i) => [tk - .14, 'mahoraga_adapt', { p: 1 + i * .045 }]), [4.95, 'mahoraga_slash'], [5.15, 'mahoraga_slash'], [5.28, 'maho_riser'], [5.7, 'boom_maho']],
+    diavolo: [[1.56, 'impact'], [3.18, 'cutin'], [5.52, 'impact'], [.3, 'doppio_ring', { n: 1 }], [.85, 'doppio_ring', { n: 1 }], [1.4, 'doppio_ring', { n: 1 }], [1.55, 'diavolo_switch'], [1.95, 'epitaph'], [3.1, 'kc_timestop'], [3.2, 'kc_menace'], [4.7, 'kc_windup'], [5.75, 'boom_diavolo']],
+    giorno: [[1.75, 'impact'], [2.32, 'cutin'], [3.7, 'impact'], [4.1, 'impact'], [4.5, 'impact'], [0, 'gi_bloom'], [1.4, 'stand_arrow'], [2.0, 'gi_requiem'], [3.3, 'gi_muda'], [4.85, 'return_to_zero'], [5.8, 'boom_giorno']],
+    generic: [[.4, 'piece_land'], [.48, 'heartbeat'], [1.1, 'piece_land'], [1.5, 'piece_land'], [1.6, 'heartbeat'], [1.95, 'cutin'], [2.6, 'generic_charge'], [2.75, 'crack'], [2.97, 'crack'], [3.19, 'crack'], [3.3, 'impact'], [3.55, 'impact'], [3.9, 'boom_generic']]
   };
   Object.values(CUES).forEach(c => c.sort((a, b) => a[0] - b[0]));
 
