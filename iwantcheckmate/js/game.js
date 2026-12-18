@@ -9,9 +9,9 @@ const PATHS = {
   K:'<path d="M22.5 11.63V6M20 8h5" fill="none"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" fill="none"/>'
 };
 const svgWrap = (inner) => `<svg viewBox="0 0 45 45" class="piece-svg">${inner}</svg>`;
-const getPieceSvg = (c, t) => svgWrap(`<g fill="${c === 'w' ? '#fff' : '#1e1b2e'}" stroke="${c === 'w' ? '#1e1b2e' : '#f8fafc'}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${PATHS[t.toUpperCase()]}</g>`);
+const getPieceSvg = (c, t) => svgWrap(`<g fill="${c === 'w' ? '#FBF6EA' : '#231B36'}" stroke="${c === 'w' ? '#17131F' : '#EFE7D6'}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${PATHS[t.toUpperCase()]}</g>`);
 // Special piece models (idle animations keep their phase across re-renders)
-const SIDE = c => c === 'w' ? { fill:'#f8fafc', shade:'#cbd5e1', stroke:'#1e1b2e' } : { fill:'#2a2540', shade:'#0b0a14', stroke:'#f1f5f9' };
+const SIDE = c => c === 'w' ? { fill:'#FBF6EA', shade:'#D9CCB2', stroke:'#17131F' } : { fill:'#2A2140', shade:'#0E0B15', stroke:'#EFE7D6' };
 const animPhase = p => `animation-delay:-${((performance.now() / 1000) % p).toFixed(2)}s`;
 const pedestal = (c, accent) => { const s = SIDE(c); return `<path d="M10.5 36.5h24l1.8 4.3H8.7z" fill="${s.fill}" stroke="${s.stroke}" stroke-width="${c === 'w' ? 1.3 : .8}" stroke-linejoin="round"/><path d="M12.2 37.9h20.6" stroke="${accent}" stroke-width="1.1" stroke-linecap="round"/>`; };
 const getMahoSvg = (c, used = 0) => {
@@ -168,12 +168,12 @@ const BOTS = [
   { id:'simpfish', name:'SimpFish', tag:'Spares Queen', avatar:'💐', elo:3500, desc:'Refuses to ever capture your Queen.', intro:'"I spare Her Majesty."', stat:s=>`Spared: ${s.sp}`, choose:(g,m,s)=>{const q=m.filter(x=>x.move.captured==='q'),ok=m.filter(x=>x.move.captured!=='q');if(q.length&&ok.length){s.sp++;return{move:ok[0].move};}return{move:(ok[0]||m[0]).move};} },
   { id:'rampfish', name:'5-Sec RampFish', tag:'+600 ELO/Turn', avatar:'🚀', elo:600, desc:'Starts at 600 ELO and gains +600 ELO per turn up to 3600!', intro:'"Ramping up from 600 ELO!"', stat:s=>`Power: ${s.elo}/3600`, choose:(g,m,s)=>{const r=pickElo(m,s.elo);s.elo=Math.min(3600,s.elo+600);return r;} },
   { id:'geometricfish', name:'GeometricFish', tag:'Longest Moves', avatar:'📐', elo:3500, desc:'Always plays the longest Euclidean distance move.', intro:'"Maximum distance!"', stat:s=>`Dist: ${s.dist.toFixed(1)}`, choose:(g,m,s)=>{let b=m[0],md=-1;m.forEach(x=>{const d=Math.hypot(x.move.to.charCodeAt(0)-x.move.from.charCodeAt(0),+x.move.to[1]-+x.move.from[1]);if(d>md){md=d;b=x;}});s.dist+=md;return{move:b.move};} },
-  { id:'31pieces', name:'CollectorFish', tag:'31 Pieces', avatar:'🧹', elo:3600, desc:'Refuses to mate until all 31 other pieces are captured!', intro:'"Clearing all pieces first."', stat:s=>`Pieces: ${countPieces(g)}/32`, choose:(g,m)=>{if(countPieces(g)>2){const nm=m.filter(x=>!x.mate);if(nm.length)return{move:nm[0].move};}return{move:m[0].move};} },
+  { id:'31pieces', name:'CollectorFish', tag:'31 Pieces', avatar:'🧹', elo:3600, desc:'Refuses to mate until all 31 other pieces are captured!', intro:'"Clearing all pieces first."', stat:s=>`Pieces: ${countPieces(game)}/32`, choose:(g,m)=>{if(countPieces(g)>2){const nm=m.filter(x=>!x.mate);if(nm.length)return{move:nm[0].move};}return{move:m[0].move};} },
   { id:'nthbest', name:'CoinFlipFish', tag:'P(n)=(1/2)^n', avatar:'🪙', elo:3600, desc:'#1 move 50%, #2 25%, #3 12.5%...', intro:'"Flipping coins..."', stat:s=>`Rank: #${s.br}`, choose:(g,m,s)=>{let n=0;while(n<m.length-1&&Math.random()<.5)n++;s.br=n+1;return{move:m[n].move};} },
   { id:'secondbest', name:'RunnerUpFish', tag:'Always #2', avatar:'🥈', elo:3400, desc:'Always plays the 2nd best engine move.', intro:'"Silver medal moves."', stat:()=>`Always #2`, choose:(g,m)=>({move:m[m.length>1?1:0].move}) },
   { id:'lightdark', name:'CheckerboardFish', tag:'Light/Dark', avatar:'🏁', elo:3600, desc:'Alternates between Light and Dark destination squares.', intro:'"Light, dark, light..."', stat:s=>`Next: ${s.tc%2===0?'LIGHT':'DARK'}`, choose:(g,m,s)=>{const l=s.tc++%2===0,f=m.filter(x=>((x.move.to.charCodeAt(0)-97+ +x.move.to[1]-1)%2===1)===l);return{move:(f[0]||m[0]).move};} },
   { id:'capturetoggle', name:'Jekyll & Hyde', tag:'250↔3600', avatar:'🧪', elo:3600, desc:'Toggles between 3600 and 250 ELO on every capture!', intro:'"Captures flip my ELO!"', stat:s=>`Mode: ${s.elo}`, choose:(g,m,s)=>{const r=pickElo(m,s.elo);if(r.move.captured)s.elo=s.elo===3600?250:3600;return r;} },
-  { id:'queenassassin', name:'QueenHunter', tag:'Targets Queen', avatar:'🎯', elo:3500, desc:'Prioritizes capturing your Queen above all else.', intro:'"Where is your Queen?!"', stat:()=>`Hunting Queen`, choose:(g,m)=>({move:(m.find(x=>x.move.captured==='q')||m[0]).move}) },
+  { id:'queenassassin', name:'QueenHunter', tag:'Targets Queen', avatar:'🎯', elo:3500, desc:'Prioritizes capturing your Queen above all else.', intro:'"Where is your Queen?!"', stat:()=>`Hunting Queen`, choose:(g,m)=>({move:(m.find(x=>x.move.captured==='q'&&!x.wasted)||m[0]).move}) },
   { id:'alternatefish', name:'0 / 3600 Fish', tag:'0 or 3600', avatar:'🎭', elo:3600, desc:'Alternates between 3600 ELO and 0 ELO random moves.', intro:'"Genius then potato."', stat:s=>`Next: ${s.tc%2===0?'3600':'0'}`, choose:(g,m,s)=>{if(s.tc++%2===0){s.elo=3600;return{move:m[0].move};}s.elo=0;return{move:m[Math.floor(Math.random()*m.length)].move};} },
   { id:'decayfish', name:'DecayFish', tag:'-50 ELO/Move', avatar:'⏳', elo:3600, desc:'Starts at 3600 ELO and loses 50 ELO every move.', intro:'"Draining 50 ELO/turn..."', stat:s=>`ELO: ${s.elo}`, choose:(g,m,s)=>{const r=pickElo(m,s.elo);s.elo=Math.max(0,s.elo-50);return r;} },
   { id:'mirrorfish', name:'MirrorFish', tag:'Copies Rank', avatar:'🪞', elo:3600, desc:'Copies the move rank of your previous move!', intro:'"Mirroring your move quality."', stat:s=>`Your Rank: #${s.pr}`, choose:(g,m,s)=>({move:m[Math.min(m.length-1,Math.max(0,s.pr-1))].move}) },
@@ -440,7 +440,11 @@ function getLegalStdMoves(ch, side = ch.turn(), sqFilter = null) {
 
   if (isKingCheckedCustom(ch, side)) {
     moves = moves.filter(m => {
-      if ((oppMaho?.active && m.to === oppMaho.sq) || (oppKc?.active && m.to === oppKc.sq) || (giorno[opp]?.active && m.to === giorno[opp].sq)) return true;
+      // Attacking the checking special only escapes check if the capture will actually land:
+      // Mahoraga just adapts unless the threat is lethal, and Requiem returns the attack to zero.
+      if (oppMaho?.active && m.to === oppMaho.sq) return getMahoThreat(ch, opp).lethal;
+      if (giorno[opp]?.active && m.to === giorno[opp].sq) return !giRTZReady(opp);
+      if (oppKc?.active && m.to === oppKc.sq) return true;
       const sim = new Chess(ch.fen());
       if (!sim.move(m)) return false;
       return !isKingCheckedCustom(sim, side);
@@ -772,53 +776,66 @@ function giCheckReflect(capSide, exec, to) {
 // 5. MINIMAX ENGINE
 const VALS = { p:100, n:320, b:330, r:500, q:900, k:20000 }, PTS = { p:1, n:3, b:3, r:5, q:9, k:0 };
 function evalBoard(ch) {
+  // Variant-aware: a "checkmate" that a special piece can still escape is not scored as mate
   if (!hasKing(ch,'b') || isSideCheckmated(ch,'b')) return 99999;
   if (!hasKing(ch,'w') || isSideCheckmated(ch,'w')) return -99999;
-  if (ch.in_checkmate()) return ch.turn()==='w' ? -99999 : 99999;
   if (ch.in_draw() || ch.in_stalemate()) return 0;
   let s = 0; const b = ch.board();
   for (let r=0;r<8;r++) for (let c=0;c<8;c++) { const p=b[r][c]; if(p) s += (p.color==='w'?1:-1)*((VALS[p.type]||0)+(p.type==='k'?0:(3.5-Math.abs(3.5-r))*4+(3.5-Math.abs(3.5-c))*4)); }
   return s;
 }
+const hasSpecialMoves = (ch, side) => getMahoragaMoves(ch, side).length > 0 || getDiavoloMoves(ch, side).length > 0 || getGiornoMoves(ch, side).length > 0;
 function minimax(ch, d, a, b, max) {
-  if (d===0 || ch.game_over() || isSideCheckmated(ch, ch.turn())) return evalBoard(ch);
+  if (d===0 || !hasKing(ch,'w') || !hasKing(ch,'b') || isSideCheckmated(ch, ch.turn())) return evalBoard(ch);
   const moves = getLegalStdMoves(ch, ch.turn());
-  if (!moves.length) return (ch.in_check()||isKingCheckedCustom(ch,ch.turn())) ? (max?-99999:99999) : 0;
+  if (!moves.length) return hasSpecialMoves(ch, ch.turn()) ? evalBoard(ch) : 0; // only special moves left, or stalemate
   moves.sort((x,y)=>(y.captured?10:0)-(x.captured?10:0));
-  let best = max ? -Infinity : Infinity;
+  let best = max ? -Infinity : Infinity, searched = 0;
   for (const mv of moves) {
-    ch.move(mv);
+    if (!ch.move(mv)) continue; // e.g. Doppio's pin-immune pawn move: chess.js can't play it, and undo() would rewind the wrong move
+    searched++;
     const v = minimax(ch, d-1, a, b, !max);
     ch.undo();
     if (max) { best=Math.max(best,v); a=Math.max(a,best); } else { best=Math.min(best,v); b=Math.min(b,best); }
     if (b<=a) break;
   }
-  return best;
+  return searched ? best : evalBoard(ch);
 }
-function getRankedMoves(ch, d=2) {
+// Ranks the side-to-move's moves. Always searches a private copy, never the live game.
+function getRankedMoves(live, d=2) {
+  const ch = new Chess(live.fen());
   const t = ch.turn(), max = t==='w', opp = oppOf(t), moves = getLegalStdMoves(ch, t), res = [];
+  const lethal = maho[opp]?.active && getMahoThreat(ch, opp).lethal, ward = giorno[opp]?.ward;
   for (const mv of moves) {
-    ch.move(mv);
-    const chk = ch.in_check(), mate = ch.in_checkmate();
+    if (!ch.move(mv)) continue;
+    const chk = ch.in_check() || isKingCheckedCustom(ch, opp), mate = isSideCheckmated(ch, opp);
     let ev = minimax(ch, d-1, -Infinity, Infinity, !max);
     ch.undo();
-    if (maho[opp]?.active && mv.to === maho[opp].sq && !getMahoThreat(ch, opp).lethal) ev += t==='b'?850:-850;
-    if (giRTZReady(opp) && mv.to === giorno[opp].sq) ev += t==='b'?850:-850; // attacking Requiem just wastes the turn
-    res.push({ move:mv, score:max?ev:-ev, ev, chk, mate });
+    // Moves the variant rules will turn against the bot
+    let wasted = false;
+    if (maho[opp]?.active && mv.to === maho[opp].sq && !lethal) { ev += t==='b'?850:-850; wasted = true; }   // Mahoraga just adapts
+    if (giRTZReady(opp) && mv.to === giorno[opp].sq) { ev += t==='b'?850:-850; wasted = true; }              // Requiem returns it to zero
+    if (ward?.armed && mv.to === ward.sq && mv.piece !== 'k') ev += (t==='b'?1:-1) * (VALS[mv.piece] || 0); // Life Reflection kills the attacker
+    res.push({ move:mv, score:max?ev:-ev, ev, chk, mate, wasted });
   }
   return res.sort((a,b)=>b.score-a.score);
 }
+// Plays like the given ELO: 2800+ always picks the best move; lower ratings sample from the ranked list
+// with a temperature, so weak bots make human-looking mistakes instead of always choosing the single worst move.
 function pickElo(ranked, elo) {
   if (ranked.length<=1 || elo>=2800) return { move:ranked[0].move };
-  const ratio = Math.max(0, Math.min(1, elo/2800)), maxI = Math.max(1, Math.floor((1-ratio)*ranked.length));
-  let i = 0; while (i < maxI-1 && Math.random() > ratio*0.85) i++;
-  return { move:ranked[i].move };
+  const ratio = Math.max(0, Math.min(1, elo/2800)), T = 8 + 900 * Math.pow(1 - ratio, 3), best = ranked[0].score; // temperature in centipawns
+  const w = ranked.map(x => Math.exp(Math.max(-2500, x.score - best) / T)), total = w.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < ranked.length; i++) { r -= w[i]; if (r <= 0) return { move:ranked[i].move }; }
+  return { move:ranked[0].move };
 }
 
 // 6. GAME FLOW & INTERACTION
 const isHumanTurn = () => isTwoPlayer ? true : game.turn() === playerColor;
 
 function resetGame() {
+  botTurnToken++;
   game = new Chess(); selectedSq = null; legalTargets = []; lastMove = null;
   isBotThinking = false; isGameOver = false; historyLog = [];
   gameEndingSpecial = null; clearVictoryAnimation(); BoardFX.clear();
@@ -827,8 +844,8 @@ function resetGame() {
   orientation = isTwoPlayer ? 'w' : playerColor;
   document.getElementById('modal').classList.add('hidden');
   document.getElementById('modal').classList.remove('flex');
-  document.getElementById('bot-chat').textContent = isTwoPlayer ? '2-Player Pass & Play ready!' : currentBot.intro;
-  document.getElementById('move-history').innerHTML = '<div class="text-gray-500 italic">Game started.</div>';
+  document.getElementById('bot-chat').textContent = isTwoPlayer ? 'Pass and play. White moves first.' : currentBot.intro;
+  document.getElementById('move-history').innerHTML = '<li class="mv-empty">No moves yet.</li>';
   updateAllUI();
   if (!isTwoPlayer && playerColor === 'b' && !kcActionMode) triggerBotTurn();
 }
@@ -1039,7 +1056,7 @@ function executeMove(mv, side) {
 
   if (!hasKing(game, opp) || exec.captured === 'k') {
     isGameOver = true; updateHistory(); updateAllUI();
-    showModal('🏆', `${cName(side)} Wins!`, `${cName(opp)}'s King was eliminated!`);
+    showModal('🏆', `${cName(side)} wins`, `${cName(opp)}'s King was captured.`);
     return;
   }
 
@@ -1096,7 +1113,9 @@ function afterHumanAction(side) {
   if (!isTwoPlayer && game.turn() !== playerColor) triggerBotTurn();
 }
 
+let botTurnToken = 0;
 function triggerBotTurn() {
+  const token = ++botTurnToken;
   const botColor = oppOf(playerColor), pMaho = maho[playerColor], pGojo = gojo[playerColor], pKc = kc[playerColor], pGi = giorno[playerColor];
   const preFen = game.fen();
   isBotThinking = true;
@@ -1105,8 +1124,18 @@ function triggerBotTurn() {
   updateHUD();
 
   setTimeout(() => {
+    // Ignore this timer if the game was reset, the mode changed, or it's no longer the bot's turn
+    if (token !== botTurnToken || isTwoPlayer || isGameOver || game.turn() !== botColor) return;
     gameEndingSpecial = null;
     const ranked = getRankedMoves(game, 2);
+    if (!ranked.length && !isSideCheckmated(game, botColor)) {
+      // Every bot piece is frozen or blocked by a variant rule, but it isn't checkmated: it passes
+      const parts = game.fen().split(' '); parts[1] = playerColor; parts[3] = '-';
+      if (playerColor === 'w') parts[5] = String(+parts[5] + 1);
+      safeLoad(game, parts.join(' '));
+      historyLog.push('(Pass)');
+      toast('⏸️ NO MOVES', `${currentBot.name} has no legal move and passes.`);
+    }
     if (ranked.length) {
       const mv = currentBot.choose(game, ranked, botState).move;
       if (pKc?.epitaphLock) pKc.epitaphLock = null;
@@ -1135,9 +1164,10 @@ function triggerBotTurn() {
         if (pGi?.active && pGi.sq === mv.to) { pGi.active = false; pGi.sq = null; }
         if (pMaho?.active && pMaho.sq === mv.to) { pMaho.active = false; pMaho.sq = null; } // lethal capture: Mahoraga falls
         const exec = game.move(mv);
+        if (!exec) { console.warn('bot move rejected', mv); }
         if (exec?.captured && pGi?.active && !pGi.requiem) pGi.arrow = Math.min(GI_ARROW_MAX, pGi.arrow + 1);
         if (window.SFX && exec) SFX.play(exec.captured ? 'capture' : 'move');
-        lastMove = exec; historyLog.push(exec.san);
+        lastMove = exec || lastMove; if (exec) historyLog.push(exec.san);
         giCheckReflect(botColor, exec, mv.to);
         if (pKc?.active && (pKc.eraseCd === 0 || pKc.epitaphLock)) {
           pendingTimeErase = { victimColor: playerColor, preFen, oppMove: { from: mv.from, to: mv.to } };
@@ -1166,26 +1196,28 @@ function updateAllUI() { syncSpecials(); updatePanels(); updateEvalBar(); update
 
 function updatePanels() {
   const side = isTwoPlayer ? game.turn() : playerColor;
-  document.getElementById('btn-mode').textContent = isTwoPlayer ? '👥 2-Player' : '🤖 vs Bot';
+  document.getElementById('btn-mode').textContent = isTwoPlayer ? '👥 2 players' : '🤖 vs Bot';
+  document.getElementById('btn-mode').title = isTwoPlayer ? 'Switch to playing a bot' : 'Switch to two players on one screen';
   document.getElementById('btn-autoflip').classList.toggle('hidden', !isTwoPlayer);
-  document.getElementById('btn-autoflip').textContent = `🔄 Auto-Flip: ${autoFlip ? 'ON' : 'OFF'}`;
+  document.getElementById('btn-autoflip').textContent = '🔄 Auto-flip';
   document.getElementById('bot-roster-box').classList.toggle('hidden', isTwoPlayer);
   document.getElementById('pvp-setup-box').classList.toggle('hidden', !isTwoPlayer);
 
-  document.getElementById('btn-maho').textContent = `☸️ ${isTwoPlayer?cName(side)+' ':''}Mahoraga: ${cfg[side].maho?'ON':'OFF'}`;
-  document.getElementById('btn-gojo').textContent = `🤞 ${isTwoPlayer?cName(side)+' ':''}Gojo: ${cfg[side].gojo?'ON':'OFF'}`;
-  document.getElementById('btn-kc').textContent = `🎭 ${isTwoPlayer?cName(side)+' ':''}Doppio: ${cfg[side].kc?'ON':'OFF'}`;
-  document.getElementById('btn-gi').textContent = `🐞 ${isTwoPlayer?cName(side)+' ':''}Giorno: ${cfg[side].gi?'ON':'OFF'}`;
-  ['maho','gojo','kc','gi'].forEach(k => document.getElementById(`btn-${k}`).classList.toggle('is-on', cfg[side][k]));
-  document.getElementById('btn-autoflip').classList.toggle('is-on', autoFlip);
+  document.getElementById('btn-maho').textContent = '☸️ Mahoraga';
+  document.getElementById('btn-gojo').textContent = '🤞 Gojo';
+  document.getElementById('btn-kc').textContent = '🎭 Doppio';
+  document.getElementById('btn-gi').textContent = '🐞 Giorno';
+  document.getElementById('loadout-label').textContent = isTwoPlayer ? `${cName(side)}'s special pieces` : 'Your special pieces';
+  ['maho','gojo','kc','gi'].forEach(k => { const b = document.getElementById(`btn-${k}`); b.classList.toggle('is-on', cfg[side][k]); b.setAttribute('aria-pressed', String(!!cfg[side][k])); });
+  document.getElementById('btn-autoflip').classList.toggle('is-on', autoFlip); document.getElementById('btn-autoflip').setAttribute('aria-pressed', String(autoFlip));
 
   if (isTwoPlayer) {
     ['w','b'].forEach(c => {
-      document.getElementById(`pvp-${c}-maho`).textContent = `☸️ ${cfg[c].maho?'ON':'OFF'}`;
-      document.getElementById(`pvp-${c}-gojo`).textContent = `🤞 ${cfg[c].gojo?'ON':'OFF'}`;
-      document.getElementById(`pvp-${c}-kc`).textContent = `🎭 ${cfg[c].kc?'ON':'OFF'}`;
-      document.getElementById(`pvp-${c}-gi`).textContent = `🐞 ${cfg[c].gi?'ON':'OFF'}`;
-      ['maho','gojo','kc','gi'].forEach(k => document.getElementById(`pvp-${c}-${k}`).classList.toggle('is-on', cfg[c][k]));
+      document.getElementById(`pvp-${c}-maho`).textContent = '☸️ Mahoraga';
+      document.getElementById(`pvp-${c}-gojo`).textContent = '🤞 Gojo';
+      document.getElementById(`pvp-${c}-kc`).textContent = '🎭 Doppio';
+      document.getElementById(`pvp-${c}-gi`).textContent = '🐞 Giorno';
+      ['maho','gojo','kc','gi'].forEach(k => { const b = document.getElementById(`pvp-${c}-${k}`); b.classList.toggle('is-on', cfg[c][k]); b.setAttribute('aria-pressed', String(!!cfg[c][k])); });
     });
   }
 
@@ -1194,10 +1226,10 @@ function updatePanels() {
   document.getElementById('kc-panel').classList.toggle('hidden', !showKc);
   if (showKc) {
     const isDopp = k.form === 'doppio';
-    document.getElementById('kc-title').textContent = `🎭 ${cName(side)}: ${isDopp ? 'Vinegar Doppio' : 'Diavolo & King Crimson'}`;
+    document.getElementById('kc-title').textContent = `🎭 ${isTwoPlayer ? cName(side) + ': ' : ''}${isDopp ? 'Vinegar Doppio' : 'Diavolo & King Crimson'}`;
     document.getElementById('kc-badge').textContent = !k.active ? 'Eliminated' : (isDopp ? (k.revealed ? 'Doppio (Exposed)' : `Disguised @ ${k.privacyHidden?'??':k.sq}`) : `Diavolo @ ${k.sq}`);
     document.getElementById('kc-hide-box').classList.toggle('hidden', !(isTwoPlayer && k.active && isDopp && !k.revealed));
-    document.getElementById('btn-kc-privacy').textContent = k.privacyHidden ? '👁️ Reveal Secret Square to Self' : '🙈 Hide Secret Square (Pass Device)';
+    document.getElementById('btn-kc-privacy').textContent = k.privacyHidden ? '👁️ Show my secret square' : '🙈 Hide secret square before passing';
 
     const canAct = k.active && !isBotThinking && !isGameOver && isHumanTurn();
     document.getElementById('btn-kc-switch').disabled = !canAct || k.switchCd > 0;
@@ -1264,7 +1296,7 @@ function updatePanels() {
   document.getElementById('maho-panel').classList.toggle('hidden', !showMaho);
   if (showMaho) {
     document.getElementById('maho-charges').textContent = m.active ? `${m.charges} / 8` : 'Shattered';
-    document.getElementById('maho-adapts').innerHTML = m.adapted.size ? Array.from(m.adapted).map(t => `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 font-mono text-[10px]">🛡️${TNAMES[t]}</span>`).join('') : '<span class="text-[10px] text-gray-500">No adaptations</span>';
+    document.getElementById('maho-adapts').innerHTML = m.adapted.size ? Array.from(m.adapted).map(t => `<span class="adapt-chip">🛡️ ${TNAMES[t]}</span>`).join('') : '<span class="adapt-empty">No adaptations yet. Each attack he survives turns the wheel.</span>';
   }
 }
 
@@ -1280,11 +1312,11 @@ function updateHUD() {
     document.getElementById('bottom-name').textContent = orientation==='w'?'Player 1':'Player 2';
     document.getElementById('side-label').textContent = cName(orientation);
     btnSide.classList.add('hidden'); btnResign.classList.remove('hidden'); btnResign.disabled = isGameOver;
-    btnResign.textContent = `🏳️ Resign (${cName(game.turn())})`;
-    document.getElementById('rule-header').textContent = '2-Player Pass & Play';
-    document.getElementById('rule-title').textContent = `${cName(game.turn())}'s Turn`;
-    document.getElementById('rule-desc').textContent = 'Auto-flips board each turn. Both players can equip Mahoraga, Gojo, Doppio/Diavolo or Giorno!';
-    document.getElementById('rule-stat').textContent = `Auto-Flip: ${autoFlip?'ON':'OFF'}`;
+    btnResign.textContent = `🏳️ ${cName(game.turn())} resigns`;
+    document.getElementById('rule-header').textContent = 'Pass and play';
+    document.getElementById('rule-title').textContent = `${cName(game.turn())}'s turn`;
+    document.getElementById('rule-desc').textContent = 'The board turns to face whoever is moving. Each player can bring Mahoraga, Gojo, Doppio/Diavolo or Giorno.';
+    document.getElementById('rule-stat').textContent = `Auto-flip ${autoFlip?'on':'off'}`;
   } else {
     btnSide.classList.remove('hidden'); btnResign.classList.add('hidden');
     document.getElementById('bot-avatar').textContent = currentBot.avatar;
@@ -1295,7 +1327,7 @@ function updateHUD() {
     document.getElementById('bottom-name').textContent = 'Challenger';
     document.getElementById('side-label').textContent = cName(playerColor);
     btnSide.textContent = playerColor==='w'?'Play as Black':'Play as White';
-    document.getElementById('rule-header').textContent = 'Active Variant Twist';
+    document.getElementById('rule-header').textContent = 'How this bot plays';
     document.getElementById('rule-title').textContent = currentBot.name;
     document.getElementById('rule-desc').textContent = currentBot.desc;
     document.getElementById('rule-stat').textContent = currentBot.stat(botState);
@@ -1349,8 +1381,8 @@ function renderBoard() {
     if (giMode==='ward' && p?.color===activeSide && p.type!=='k') div.classList.add('sq-swap');
     if (epiLock && (sq === epiLock.from || sq === epiLock.to)) div.classList.add('sq-epitaph', sq === epiLock.to ? 'epi-to' : 'epi-from');
 
-    if (vc===0) div.insertAdjacentHTML('beforeend', `<span class="absolute top-0.5 left-1 text-[10px] font-bold pointer-events-none ${light ? 'text-purple-900/70' : 'text-purple-100/80'}">${ranks[r]}</span>`);
-    if (vr===7) div.insertAdjacentHTML('beforeend', `<span class="absolute bottom-0.5 right-1 text-[10px] font-bold pointer-events-none ${light ? 'text-purple-900/70' : 'text-purple-100/80'}">${files[c]}</span>`);
+    if (vc===0) div.insertAdjacentHTML('beforeend', `<span class="coord coord-rank ${light ? 'on-l' : 'on-d'}">${ranks[r]}</span>`);
+    if (vr===7) div.insertAdjacentHTML('beforeend', `<span class="coord coord-file ${light ? 'on-l' : 'on-d'}">${files[c]}</span>`);
 
     if (mOwner) { div.insertAdjacentHTML('beforeend', getMahoSvg(mOwner, 8 - maho[mOwner].charges)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-amber-500 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">${maho[mOwner].charges}☸</span>`); }
     else if (gOwner) { div.insertAdjacentHTML('beforeend', getGojoSvg(gOwner)+`<span class="piece-badge absolute top-0.5 right-0.5 bg-sky-400 text-gray-950 font-mono font-extrabold text-[9px] px-1 rounded">∞</span>`); }
@@ -1387,7 +1419,7 @@ function updateEvalBar() {
 
 function updateHistory() {
   const el = document.getElementById('move-history'); if (!historyLog.length) return;
-  let h = ''; for (let i=0;i<historyLog.length;i+=2) h += `<div class="grid grid-cols-12 px-1"><span class="col-span-3 text-gray-500">${Math.floor(i/2)+1}.</span><span class="col-span-4 text-white truncate">${historyLog[i]||''}</span><span class="col-span-5 text-purple-300 truncate">${historyLog[i+1]||''}</span></div>`;
+  let h = ''; for (let i=0;i<historyLog.length;i+=2) h += `<li class="mv-row"><span class="mv-no">${Math.floor(i/2)+1}.</span><span class="mv-w">${historyLog[i]||''}</span><span class="mv-b">${historyLog[i+1]||''}</span></li>`;
   el.innerHTML = h; el.scrollTop = el.scrollHeight;
 }
 
@@ -2225,17 +2257,17 @@ function showModal(ic, ti, su) {
   document.getElementById('modal-icon').textContent = ic; document.getElementById('modal-title').textContent = ti; document.getElementById('modal-sub').textContent = su;
   Victory.clear();
   modal.classList.remove('hidden'); modal.classList.add('flex');
-  if (ic === '🏆' || ic === '🏳️') Victory.play(gameEndingSpecial, { winner: /^White/.test(ti) ? 'w' : /^Black/.test(ti) ? 'b' : null, label: ic === '🏳️' ? 'Resignation' : /eliminated/.test(su) ? 'King Captured' : 'Checkmate' });
+  if (ic === '🏆' || ic === '🏳️') Victory.play(gameEndingSpecial, { winner: /^White/.test(ti) ? 'w' : /^Black/.test(ti) ? 'b' : null, label: ic === '🏳️' ? 'Resignation' : /captured/.test(su) ? 'King Captured' : 'Checkmate' });
 }
 
 function checkGameOver() {
   const t = game.turn(), opp = oppOf(t);
-  if (!hasKing(game,'b')) { isGameOver=true; showModal('🏆','White Wins!','Black King eliminated!'); return true; }
-  if (!hasKing(game,'w')) { isGameOver=true; showModal('🏆','Black Wins!','White King eliminated!'); return true; }
-  if (isSideCheckmated(game, t)) { isGameOver=true; showModal('🏆',`${cName(opp)} Wins!`,'Variant Checkmate!'); return true; }
+  if (!hasKing(game,'b')) { isGameOver=true; showModal('🏆','White wins','The Black King was captured.'); return true; }
+  if (!hasKing(game,'w')) { isGameOver=true; showModal('🏆','Black wins','The White King was captured.'); return true; }
+  if (isSideCheckmated(game, t)) { isGameOver=true; showModal('🏆',`${cName(opp)} wins`,'Variant checkmate.'); return true; }
   if (!game.game_over()) return false;
   isGameOver = true;
-  if (game.in_checkmate()) showModal('🏆',`${cName(opp)} Wins!`,'Checkmate!');
+  if (game.in_checkmate()) showModal('🏆',`${cName(opp)} wins`,'Checkmate.');
   else showModal('🤝','Draw','Game ended in a draw.');
   return true;
 }
@@ -2595,8 +2627,10 @@ function renderRoster() {
   const list = document.getElementById('bot-list'); list.innerHTML = '';
   BOTS.forEach(bot => {
     const btn = document.createElement('button');
-    btn.className = `w-full text-left p-2 rounded-xl border transition flex items-start gap-2 ${bot.id===currentBot.id?'bg-purple-900/35 border-purple-500':'bg-[#1c202d] border-gray-800 hover:border-purple-500/40'}`;
-    btn.innerHTML = `<div class="w-8 h-8 rounded-lg bg-[#141720] border border-gray-700 flex items-center justify-center text-base shrink-0">${bot.avatar}</div><div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-1"><span class="font-bold text-xs text-white truncate">${bot.name}</span><span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">${bot.tag}</span></div><p class="text-[10px] text-gray-400 line-clamp-1 mt-0.5">${bot.desc}</p></div>`;
+    const active = bot.id === currentBot.id;
+    btn.className = `fighter${active ? ' is-active' : ''}`;
+    btn.setAttribute('aria-pressed', String(active)); btn.title = bot.desc;
+    btn.innerHTML = `<span class="fighter-avatar" aria-hidden="true">${bot.avatar}</span><span class="fighter-body"><span class="fighter-top"><span class="fighter-name">${bot.name}</span><span class="fighter-tag">${bot.tag}</span></span><span class="fighter-desc">${bot.desc}</span></span>`;
     btn.onclick = () => { currentBot = bot; renderRoster(); resetGame(); };
     list.appendChild(btn);
   });
@@ -2628,7 +2662,7 @@ document.getElementById('btn-kc-privacy').onclick = () => { const s = isTwoPlaye
 
 document.getElementById('btn-hp').onclick = () => { const s = isTwoPlayer?game.turn():playerColor; if (gojo[s]?.active) { gojo[s].aimingPurple = !gojo[s].aimingPurple; selectedSq=null; legalTargets=[]; updateAllUI(); } };
 document.getElementById('btn-uv').onclick = activateVoid;
-document.getElementById('btn-resign').onclick = () => { if (isTwoPlayer && !isGameOver) { isGameOver=true; gameEndingSpecial=null; showModal('🏳️',`${cName(oppOf(game.turn()))} Wins!`,`${cName(game.turn())} resigned.`); } };
+document.getElementById('btn-resign').onclick = () => { if (isTwoPlayer && !isGameOver) { isGameOver=true; gameEndingSpecial=null; showModal('🏳️',`${cName(oppOf(game.turn()))} wins`,`${cName(game.turn())} resigned.`); } };
 document.getElementById('pvp-start-btn').onclick = resetGame;
 document.getElementById('btn-reset').onclick = resetGame;
 document.getElementById('modal-rematch').onclick = resetGame;
@@ -2638,7 +2672,7 @@ document.getElementById('btn-side').onclick = () => { const old=playerColor; pla
 
 // Sound toggle + unlock audio on the first interaction (browser autoplay rules)
 const soundBtn = document.getElementById('btn-sound');
-const syncSoundBtn = () => { const on = window.SFX && !SFX.muted(); soundBtn.textContent = on ? '🔊 Sound' : '🔇 Muted'; soundBtn.classList.toggle('is-on', !!on); };
+const syncSoundBtn = () => { const on = window.SFX && !SFX.muted(); soundBtn.textContent = on ? '🔊 Sound on' : '🔇 Sound off'; soundBtn.classList.toggle('is-on', !!on); soundBtn.setAttribute('aria-pressed', String(!!on)); };
 soundBtn.onclick = () => { if (!window.SFX) return; SFX.setMuted(!SFX.muted()); syncSoundBtn(); if (!SFX.muted()) SFX.play('move'); };
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => window.SFX && SFX.unlock(), { once: true, capture: true }));
 syncSoundBtn();

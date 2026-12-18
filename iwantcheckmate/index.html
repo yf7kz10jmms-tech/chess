@@ -3,221 +3,232 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Variant chess arena with Gojo, Mahoraga, Doppio/Diavolo and Giorno Giovanna special pieces." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%99%9A%3C/text%3E%3C/svg%3E" />
-  <title>IWantCheckmate Variant Bots Arena</title>
+  <meta name="description" content="Variant chess arena: play 20 meme bots or a friend, with Gojo, Mahoraga, Doppio/Diavolo and Giorno Giovanna as special pieces." />
+  <meta name="theme-color" content="#17131F" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2218%22 fill=%22%23F2C14E%22/%3E%3Ctext x=%2250%22 y=%2276%22 font-size=%2272%22 text-anchor=%22middle%22%3E%E2%99%9A%3C/text%3E%3C/svg%3E" />
+  <title>IWantCheckmate · Variant Arena</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" />
   <link rel="stylesheet" href="css/style.css" />
   <script src="js/sfx.js"></script>
 </head>
-<body class="min-h-screen flex flex-col">
-  <div id="app-root" class="flex-1 flex flex-col">
-  <header class="border-b border-purple-900/40 bg-[#141720] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center font-extrabold text-white">♚</div>
-      <div>
-        <h1 class="font-extrabold text-sm sm:text-base text-white flex items-center gap-2">IWantCheckmate <span class="text-[10px] uppercase px-2 py-0.5 rounded bg-purple-600/30 text-purple-300 border border-purple-500/30">Variant Arena</span></h1>
+<body>
+  <div id="app-root">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">♚</div>
+      <div class="brand-text">
+        <h1 class="wordmark">IWantCheckmate</h1>
+        <span class="brand-sub">Variant arena</span>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-1.5">
-      <button id="btn-mode" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-600/30 text-emerald-200 border border-emerald-400/50">🤖 vs Bot</button>
-      <button id="btn-autoflip" style="--tog:#818cf8" class="tog hidden px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-600/40 text-indigo-200 border border-indigo-400/50">🔄 Auto-Flip: ON</button>
-      <button id="btn-maho" style="--tog:#f59e0b" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-amber-300 border border-amber-500/40">☸️ Mahoraga: OFF</button>
-      <button id="btn-gojo" style="--tog:#38bdf8" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-sky-300 border border-sky-500/40">🤞 Gojo: OFF</button>
-      <button id="btn-kc" style="--tog:#f43f5e" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-rose-300 border border-rose-500/40">🎭 Doppio/Diavolo: OFF</button>
-      <button id="btn-gi" style="--tog:#eab308" class="tog px-2 py-1 text-xs font-bold rounded-lg bg-[#222634] text-yellow-300 border border-yellow-500/40">🐞 Giorno: OFF</button>
-      <button id="btn-sound" style="--tog:#a78bfa" class="tog px-2 py-1 text-xs font-semibold rounded-lg bg-[#222634] text-violet-200 border border-violet-500/40">🔊 Sound</button>
-      <button id="btn-flip" class="px-2 py-1 text-xs font-semibold rounded-lg bg-[#222634] text-gray-200 border border-gray-700">⇅ Flip</button>
-      <button id="btn-reset" class="btn-primary px-2.5 py-1 text-xs font-semibold rounded-lg bg-purple-600 hover:bg-purple-500 text-white">↻ New</button>
-    </div>
+
+    <nav class="controls" aria-label="Game controls">
+      <div class="ctl-group">
+        <button id="btn-mode" class="chip chip-mode">🤖 vs Bot</button>
+        <button id="btn-autoflip" style="--tog:#b4a7e6" class="chip tog hidden">🔄 Auto-flip</button>
+      </div>
+      <div class="ctl-group loadout" role="group" aria-labelledby="loadout-label">
+        <span id="loadout-label" class="ctl-label">Your special pieces</span>
+        <div class="chip-row">
+          <button id="btn-maho" style="--tog:#f5a524" class="chip tog">☸️ Mahoraga</button>
+          <button id="btn-gojo" style="--tog:#38bdf8" class="chip tog">🤞 Gojo</button>
+          <button id="btn-kc" style="--tog:#f43f5e" class="chip tog">🎭 Doppio</button>
+          <button id="btn-gi" style="--tog:#eab308" class="chip tog">🐞 Giorno</button>
+        </div>
+      </div>
+      <div class="ctl-group">
+        <button id="btn-sound" style="--tog:#b4a7e6" class="chip tog">🔊 Sound on</button>
+        <button id="btn-flip" class="chip">⇅ Flip board</button>
+        <button id="btn-reset" class="btn btn-primary">New game</button>
+      </div>
+    </nav>
   </header>
 
-  <main class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-    <!-- Left Sidebar -->
-    <section class="lg:col-span-4 bg-[#161923] border border-gray-800 rounded-xl p-3.5 shadow-xl">
+  <main class="arena">
+    <!-- Opponents / pass-and-play setup -->
+    <aside class="col col-left panel" aria-label="Opponents">
       <div id="bot-roster-box">
-        <div class="flex items-center justify-between mb-2.5">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">Select Variant Bot</h2>
-          <span class="text-xs text-gray-400">20 Bots</span>
+        <div class="panel-head">
+          <h2 class="panel-title">Choose your opponent</h2>
+          <span class="panel-meta">20 bots</span>
         </div>
-        <div id="bot-list" class="space-y-1.5 max-h-[340px] lg:max-h-[540px] overflow-y-auto pr-1"></div>
+        <div id="bot-list" class="roster"></div>
       </div>
 
-      <div id="pvp-setup-box" class="hidden space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">👥 2-Player Pass &amp; Play</h2>
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Same Screen</span>
+      <div id="pvp-setup-box" class="hidden">
+        <div class="panel-head">
+          <h2 class="panel-title">Pass and play</h2>
+          <span class="panel-meta">Two players, one screen</span>
         </div>
-        <div class="bg-[#1c202d] border border-gray-700/80 rounded-xl p-2.5 space-y-1.5">
-          <div class="text-xs font-extrabold text-white">⬜ Player 1 (White) Loadout</div>
-          <div class="grid grid-cols-4 gap-1">
-            <button id="pvp-w-maho" style="--tog:#f59e0b" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-amber-500/40 text-amber-300">☸️ OFF</button>
-            <button id="pvp-w-gojo" style="--tog:#38bdf8" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-sky-500/40 text-sky-300">🤞 OFF</button>
-            <button id="pvp-w-kc" style="--tog:#f43f5e" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-rose-500/40 text-rose-300">🎭 OFF</button>
-            <button id="pvp-w-gi" style="--tog:#eab308" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-yellow-500/40 text-yellow-300">🐞 OFF</button>
+        <div class="loadout-card">
+          <h3 class="loadout-title"><span class="side-swatch side-w" aria-hidden="true"></span>White's special pieces</h3>
+          <div class="loadout-grid">
+            <button id="pvp-w-maho" style="--tog:#f5a524" class="chip tog">☸️ Mahoraga</button>
+            <button id="pvp-w-gojo" style="--tog:#38bdf8" class="chip tog">🤞 Gojo</button>
+            <button id="pvp-w-kc" style="--tog:#f43f5e" class="chip tog">🎭 Doppio</button>
+            <button id="pvp-w-gi" style="--tog:#eab308" class="chip tog">🐞 Giorno</button>
           </div>
         </div>
-        <div class="bg-[#1c202d] border border-gray-700/80 rounded-xl p-2.5 space-y-1.5">
-          <div class="text-xs font-extrabold text-purple-200">⬛ Player 2 (Black) Loadout</div>
-          <div class="grid grid-cols-4 gap-1">
-            <button id="pvp-b-maho" style="--tog:#f59e0b" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-amber-500/40 text-amber-300">☸️ OFF</button>
-            <button id="pvp-b-gojo" style="--tog:#38bdf8" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-sky-500/40 text-sky-300">🤞 OFF</button>
-            <button id="pvp-b-kc" style="--tog:#f43f5e" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-rose-500/40 text-rose-300">🎭 OFF</button>
-            <button id="pvp-b-gi" style="--tog:#eab308" class="tog px-1.5 py-1 rounded text-[11px] font-bold border bg-[#141720] border-yellow-500/40 text-yellow-300">🐞 OFF</button>
+        <div class="loadout-card">
+          <h3 class="loadout-title"><span class="side-swatch side-b" aria-hidden="true"></span>Black's special pieces</h3>
+          <div class="loadout-grid">
+            <button id="pvp-b-maho" style="--tog:#f5a524" class="chip tog">☸️ Mahoraga</button>
+            <button id="pvp-b-gojo" style="--tog:#38bdf8" class="chip tog">🤞 Gojo</button>
+            <button id="pvp-b-kc" style="--tog:#f43f5e" class="chip tog">🎭 Doppio</button>
+            <button id="pvp-b-gi" style="--tog:#eab308" class="chip tog">🐞 Giorno</button>
           </div>
         </div>
-        <button id="pvp-start-btn" class="btn-go w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white">▶ Start / Reset 2P Match</button>
+        <button id="pvp-start-btn" class="btn btn-primary btn-block">Start a new match</button>
       </div>
-    </section>
+    </aside>
 
-    <!-- Center Board -->
-    <section class="lg:col-span-5 flex flex-col items-center">
-      <div class="w-full max-w-[540px] bg-[#161923] border border-gray-800 rounded-xl p-2.5 mb-2.5 flex items-center justify-between shadow">
-        <div class="flex items-center gap-2.5">
-          <div id="bot-avatar" class="w-9 h-9 rounded-xl bg-purple-900/50 border border-purple-500/40 flex items-center justify-center text-xl">😱</div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span id="bot-name" class="font-bold text-sm text-white">PanicFish</span>
-              <span id="bot-elo" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">3600 ELO</span>
-            </div>
-            <p id="bot-status" class="text-xs text-purple-300">Your turn</p>
+    <!-- Board -->
+    <section class="col col-board" aria-label="Board">
+      <div class="player-bar">
+        <div id="bot-avatar" class="avatar">😱</div>
+        <div class="player-info">
+          <div class="player-line">
+            <span id="bot-name" class="player-name">PanicFish</span>
+            <span id="bot-elo" class="elo-tag">3600 ELO</span>
           </div>
+          <p id="bot-status" class="player-status">Your turn</p>
         </div>
-        <div id="thinking" class="hidden items-center gap-1.5 text-xs font-semibold text-purple-400"><span class="w-2 h-2 rounded-full bg-purple-400 animate-ping"></span> Thinking</div>
+        <div id="thinking" class="hidden thinking" role="status"><i></i><i></i><i></i><span>Thinking</span></div>
       </div>
 
-      <div class="w-full max-w-[540px] flex items-stretch gap-2">
-        <div id="eval-bar" class="eval-bar">
-          <span id="eval-top" class="absolute top-1 left-0 right-0 text-center font-mono text-[9px] font-extrabold text-gray-200 z-20"></span>
-          <div class="absolute top-1/2 left-0 right-0 h-[1.5px] bg-purple-400/75 z-10"></div>
+      <div class="board-stage">
+        <div id="eval-bar" class="eval-bar" aria-label="Evaluation">
+          <span id="eval-top" class="eval-label eval-label-top"></span>
+          <div class="eval-mid"></div>
           <div id="eval-white" class="eval-w"></div>
-          <span id="eval-bottom" class="absolute bottom-1 left-0 right-0 text-center font-mono text-[9px] font-extrabold text-gray-900 z-20">0.0</span>
+          <span id="eval-bottom" class="eval-label eval-label-bottom">0.0</span>
         </div>
-        <div class="relative flex-1">
-          <div id="board" class="board-grid"></div>
-          <canvas id="board-fx" class="pointer-events-none absolute inset-0 z-20" style="width:100%;height:100%"></canvas>
-          <div id="toast-layer" class="pointer-events-none absolute inset-0 overflow-hidden z-30"></div>
+        <div class="board-frame">
+          <div class="board-wrap">
+            <div id="board" class="board-grid"></div>
+            <canvas id="board-fx" class="board-fx" aria-hidden="true"></canvas>
+            <div id="toast-layer" class="toast-layer"></div>
+          </div>
         </div>
       </div>
 
-      <div class="w-full max-w-[540px] bg-[#161923] border border-gray-800 rounded-xl p-2.5 mt-2.5 flex items-center justify-between shadow">
-        <div class="flex items-center gap-2">
-          <div id="bottom-badge" class="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center text-xs font-bold">YOU</div>
-          <div class="text-sm font-semibold text-white"><span id="bottom-name">Challenger</span> (<span id="side-label">White</span>)</div>
+      <div class="player-bar player-you">
+        <div id="bottom-badge" class="avatar avatar-you">YOU</div>
+        <div class="player-info">
+          <span class="player-name"><span id="bottom-name">Challenger</span></span>
+          <span class="player-status">Playing <span id="side-label">White</span></span>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button id="btn-resign" class="hidden px-2.5 py-1 text-xs font-bold rounded bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-500/40">🏳️ Resign</button>
-          <button id="btn-side" class="px-2.5 py-1 text-xs font-medium rounded bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700">Play as Black</button>
+        <div class="player-actions">
+          <button id="btn-resign" class="hidden btn btn-danger">🏳️ Resign</button>
+          <button id="btn-side" class="btn btn-quiet">Play as Black</button>
         </div>
       </div>
     </section>
 
-    <!-- Right Controls -->
-    <section class="lg:col-span-3 flex flex-col gap-3">
-      <!-- Giorno Giovanna Panel -->
-      <div id="gi-panel" class="hidden bg-gradient-to-b from-[#2a2410] to-[#161923] border border-yellow-500/50 rounded-xl p-3 shadow-xl space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span id="gi-title" class="text-xs font-extrabold uppercase text-yellow-300">🐞 Giorno Giovanna</span>
-          <span id="gi-badge" class="shrink-0 font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-200 border border-yellow-400/40">GE</span>
+    <!-- Abilities and match info -->
+    <aside class="col col-right" aria-label="Abilities and match info">
+      <!-- Giorno Giovanna -->
+      <section id="gi-panel" class="hidden panel sp-panel" style="--c:#eab308;--c2:#fde68a">
+        <div class="sp-head">
+          <h3 id="gi-title" class="sp-title">🐞 Giorno Giovanna</h3>
+          <span id="gi-badge" class="sp-badge">GE</span>
         </div>
-        <p id="gi-desc" class="text-[11px] text-yellow-100/80 leading-snug"></p>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button id="btn-gi-life" class="ability px-2 py-1 rounded bg-emerald-700/60 hover:bg-emerald-600 text-[11px] font-bold text-white border border-emerald-400/40 disabled:opacity-40">🌱 Life Giver</button>
-          <button id="btn-gi-ward" class="ability px-2 py-1 rounded bg-lime-700/60 hover:bg-lime-600 text-[11px] font-bold text-white border border-lime-400/40 disabled:opacity-40">🐸 Life Reflect</button>
-          <button id="btn-gi-arrow" class="ability px-2 py-1 rounded bg-amber-600/70 hover:bg-amber-500 text-[11px] font-bold text-white border border-amber-300/50 disabled:opacity-40">🏹 Arrow 0/3</button>
-          <button id="btn-gi-muda" class="ability px-2 py-1 rounded bg-yellow-500/80 hover:bg-yellow-400 text-[11px] font-extrabold text-gray-950 border border-yellow-200/60 disabled:opacity-40">👊 MUDA MUDA</button>
+        <p id="gi-desc" class="sp-desc"></p>
+        <div class="ability-grid">
+          <button id="btn-gi-life" class="ability">🌱 Life Giver</button>
+          <button id="btn-gi-ward" class="ability">🐸 Life Reflect</button>
+          <button id="btn-gi-arrow" class="ability">🏹 Arrow 0/3</button>
+          <button id="btn-gi-muda" class="ability ability-strong">👊 MUDA MUDA</button>
         </div>
-        <div class="text-[10px] font-mono text-gray-300 flex justify-between border-t border-yellow-500/20 pt-1"><span id="gi-cd1"></span><span id="gi-cd2"></span></div>
-        <div id="gi-banner" class="hidden text-[11px] font-bold text-center py-1 px-2 rounded bg-yellow-950 border border-yellow-400 text-yellow-100"></div>
-      </div>
+        <div class="sp-meta"><span id="gi-cd1"></span><span id="gi-cd2"></span></div>
+        <div id="gi-banner" class="hidden banner"></div>
+      </section>
 
-      <!-- Doppio / Diavolo King Crimson Panel -->
-      <div id="kc-panel" class="hidden bg-gradient-to-b from-[#2b121d] to-[#161923] border border-rose-500/50 rounded-xl p-3 shadow-xl space-y-2">
-        <div class="flex items-center justify-between">
-          <span id="kc-title" class="text-xs font-extrabold uppercase text-rose-400">🎭 Doppio / Diavolo</span>
-          <span id="kc-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-400/40">Disguised</span>
+      <!-- Doppio / Diavolo / King Crimson -->
+      <section id="kc-panel" class="hidden panel sp-panel" style="--c:#f43f5e;--c2:#fecdd3">
+        <div class="sp-head">
+          <h3 id="kc-title" class="sp-title">🎭 Doppio / Diavolo</h3>
+          <span id="kc-badge" class="sp-badge">Disguised</span>
         </div>
-        <p id="kc-desc" class="text-[11px] text-rose-100/80 leading-snug">Replaces f-Bishop with a disguised Pawn. Hidden until revealed or switched!</p>
+        <p id="kc-desc" class="sp-desc">Replaces the f-file Bishop with a disguised Pawn. Hidden until he's revealed or switches form.</p>
         <div id="kc-hide-box" class="hidden">
-          <button id="btn-kc-privacy" class="w-full py-1 rounded bg-gray-900/90 border border-rose-400/40 text-[11px] font-bold text-rose-200">👁️ Hide Secret Identity (Pass Screen)</button>
+          <button id="btn-kc-privacy" class="btn btn-quiet btn-block">🙈 Hide secret square</button>
         </div>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button id="btn-kc-switch" class="ability px-2 py-1 rounded bg-rose-700/60 hover:bg-rose-600 text-[11px] font-bold text-white border border-rose-400/40 disabled:opacity-40">🔄 Switch Form</button>
-          <button id="btn-kc-swap" class="ability px-2 py-1 rounded bg-emerald-700/60 hover:bg-emerald-600 text-[11px] font-bold text-white border border-emerald-400/40 disabled:opacity-40">📞 Pawn Swap</button>
-          <button id="btn-kc-epitaph" class="ability px-2 py-1 rounded bg-amber-700/60 hover:bg-amber-600 text-[11px] font-bold text-white border border-amber-400/40 disabled:opacity-40">👁️ Epitaph</button>
-          <button id="btn-kc-erase" class="ability px-2 py-1 rounded bg-purple-700/70 hover:bg-purple-600 text-[11px] font-bold text-white border border-purple-400/40 disabled:opacity-40">⏱️ Time Erase</button>
+        <div class="ability-grid">
+          <button id="btn-kc-switch" class="ability">🔄 Switch Form</button>
+          <button id="btn-kc-swap" class="ability">📞 Pawn Swap</button>
+          <button id="btn-kc-epitaph" class="ability">👁️ Epitaph</button>
+          <button id="btn-kc-erase" class="ability ability-strong">⏱️ Time Erase</button>
         </div>
-        <div class="text-[10px] font-mono text-gray-300 flex justify-between border-t border-rose-500/20 pt-1">
-          <span id="kc-cd1">Switch: Ready | Swap: Ready</span>
-          <span id="kc-cd2">Epitaph: 0 | Erase: 0</span>
-        </div>
-        <div id="kc-action-banner" class="hidden text-[11px] font-bold text-center py-1 px-2 rounded bg-rose-950 border border-rose-400 text-rose-200"></div>
-      </div>
+        <div class="sp-meta"><span id="kc-cd1">Switch: 0 | Swap: 0</span><span id="kc-cd2">Epitaph: 0 | Erase: 0</span></div>
+        <div id="kc-action-banner" class="hidden banner"></div>
+      </section>
 
-      <!-- Gojo Panel -->
-      <div id="gojo-panel" class="hidden bg-gradient-to-b from-[#132232] to-[#161923] border border-sky-500/50 rounded-xl p-3 shadow-xl space-y-2">
-        <div class="flex items-center justify-between">
-          <span id="gojo-title" class="text-xs font-extrabold uppercase text-sky-400">🤞 Limitless Gojo</span>
-          <span id="gojo-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Active</span>
+      <!-- Gojo Satoru -->
+      <section id="gojo-panel" class="hidden panel sp-panel" style="--c:#38bdf8;--c2:#bae6fd">
+        <div class="sp-head">
+          <h3 id="gojo-title" class="sp-title">🤞 Limitless Gojo</h3>
+          <span id="gojo-badge" class="sp-badge">Active</span>
         </div>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button id="btn-hp" class="ability px-2 py-1 rounded bg-purple-700/60 hover:bg-purple-600 text-[11px] font-bold text-purple-100 border border-purple-400/40 disabled:opacity-40">🟣 Hollow Purple</button>
-          <button id="btn-uv" class="ability px-2 py-1 rounded bg-indigo-700/60 hover:bg-indigo-600 text-[11px] font-bold text-indigo-100 border border-indigo-400/40 disabled:opacity-40">🌌 Unlimited Void</button>
+        <div class="ability-grid">
+          <button id="btn-hp" class="ability ability-strong">🟣 Hollow Purple</button>
+          <button id="btn-uv" class="ability">🌌 Unlimited Void</button>
         </div>
-        <div class="text-[10px] font-mono text-gray-300 flex justify-between border-t border-sky-500/20 pt-1">
-          <span id="hp-cd">Purple: Ready</span>
-          <span id="uv-cd">Void: 1/1</span>
+        <div class="sp-meta"><span id="hp-cd">Purple: Ready</span><span id="uv-cd">Void: 1/1</span></div>
+        <div id="hp-banner" class="hidden banner">Click a square along a rank or file to fire Hollow Purple.</div>
+      </section>
+
+      <!-- Mahoraga -->
+      <section id="maho-panel" class="hidden panel sp-panel" style="--c:#f5a524;--c2:#fde68a">
+        <div class="sp-head">
+          <h3 id="maho-title" class="sp-title">☸️ Dharma Wheel</h3>
+          <span id="maho-charges" class="sp-badge">8 / 8</span>
         </div>
-        <div id="hp-banner" class="hidden text-[11px] font-bold text-center py-1 px-2 rounded bg-purple-950 border border-purple-400 text-purple-200">Click a rank/file ray to fire Hollow Purple!</div>
-      </div>
+        <div id="maho-threat" class="hidden banner"></div>
+        <div id="maho-adapts" class="adapt-row"></div>
+      </section>
 
-      <!-- Mahoraga Panel -->
-      <div id="maho-panel" class="hidden bg-gradient-to-b from-[#231d14] to-[#161923] border border-amber-500/50 rounded-xl p-3 shadow-xl space-y-1.5">
-        <div class="flex items-center justify-between">
-          <span id="maho-title" class="text-xs font-extrabold uppercase text-amber-400">☸️ Dharma Wheel</span>
-          <span id="maho-charges" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">8 / 8</span>
+      <!-- Bot twist / match info -->
+      <section class="panel rules-panel">
+        <p id="rule-header" class="rules-kicker">How this bot plays</p>
+        <h3 id="rule-title" class="rules-title">PanicFish</h3>
+        <p id="rule-desc" class="rules-desc"></p>
+        <div class="rules-stat"><span>Status</span><span id="rule-stat">ELO: 3600</span></div>
+      </section>
+
+      <!-- Feed: the bot talks in a speech balloon -->
+      <section class="feed" aria-label="Feed" aria-live="polite">
+        <div id="bot-chat" class="balloon"></div>
+      </section>
+
+      <section class="panel moves-panel">
+        <div class="panel-head">
+          <h3 class="panel-title panel-title-sm">Moves</h3>
+          <span id="eval-badge" class="eval-badge">Eval: 0.0</span>
         </div>
-        <div id="maho-threat" class="hidden text-[11px] font-semibold px-2 py-1 rounded border"></div>
-        <div id="maho-adapts" class="flex flex-wrap gap-1 pt-1 border-t border-amber-500/20"></div>
-      </div>
-
-      <!-- Match Info & Feed -->
-      <div class="bg-[#161923] border border-purple-800/40 rounded-xl p-3 shadow-xl">
-        <div class="text-[10px] font-bold uppercase text-purple-400" id="rule-header">Active Variant</div>
-        <h3 id="rule-title" class="font-bold text-white text-sm">PanicFish</h3>
-        <p id="rule-desc" class="text-xs text-gray-300 mt-0.5"></p>
-        <div class="mt-2 pt-1.5 border-t border-gray-800 flex justify-between text-xs"><span class="text-gray-400">State:</span><span id="rule-stat" class="font-mono font-bold text-emerald-400">ELO: 3600</span></div>
-      </div>
-
-      <div class="bg-[#161923] border border-gray-800 rounded-xl p-3 shadow-xl">
-        <div class="text-[10px] font-bold uppercase text-gray-400 mb-1">Feed</div>
-        <div id="bot-chat" class="text-xs italic text-purple-200 bg-[#1e2230] p-2 rounded-lg border border-purple-500/20 min-h-[42px] flex items-center"></div>
-      </div>
-
-      <div class="bg-[#161923] border border-gray-800 rounded-xl p-3 shadow-xl">
-        <div class="flex justify-between mb-1"><span class="text-[10px] font-bold uppercase text-gray-400">Moves</span><span id="eval-badge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-gray-800">Eval: 0.0</span></div>
-        <div id="move-history" class="font-mono text-xs bg-[#11131b] rounded-lg p-2 h-32 overflow-y-auto space-y-0.5 text-gray-300 border border-gray-800"></div>
-      </div>
-    </section>
+        <ol id="move-history" class="moves"></ol>
+      </section>
+    </aside>
   </main>
   </div>
 
-  <div id="modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+  <div id="modal" class="fixed inset-0 hidden items-center justify-center p-4 z-50">
     <canvas id="victory-canvas" aria-hidden="true"></canvas>
     <div id="victory-flash" aria-hidden="true"></div>
     <div id="victory-caption" aria-hidden="true"></div>
-    <div id="victory-hint" aria-hidden="true">tap to skip</div>
-    <div class="modal-card bg-[#191d2b] border border-purple-500/40 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
+    <div id="victory-hint" aria-hidden="true">Tap or press Space to skip</div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div id="modal-tag"></div>
-      <div id="modal-icon" class="text-5xl mb-2">🏆</div>
-      <h2 id="modal-title" class="text-xl font-extrabold text-white mb-1">Game Over</h2>
-      <p id="modal-sub" class="text-sm text-gray-300 mb-4"></p>
-      <div class="flex gap-3 justify-center">
-        <button id="modal-close" class="btn-ghost px-4 py-2 rounded-lg bg-gray-800 text-sm font-semibold">Inspect</button>
-        <button id="modal-rematch" class="btn-primary px-4 py-2 rounded-lg bg-purple-600 text-sm font-semibold text-white">Play Again</button>
+      <div id="modal-icon" class="modal-icon">🏆</div>
+      <h2 id="modal-title" class="modal-title">Game over</h2>
+      <p id="modal-sub" class="modal-sub"></p>
+      <div class="modal-actions">
+        <button id="modal-close" class="btn btn-ink-ghost">View board</button>
+        <button id="modal-rematch" class="btn btn-ink">Play again</button>
       </div>
     </div>
   </div>
