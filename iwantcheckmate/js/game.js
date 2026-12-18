@@ -1133,6 +1133,7 @@ function triggerBotTurn() {
         if (pGojo?.active && pGojo.sq === mv.to) { pGojo.active = false; pGojo.sq = null; }
         if (pKc?.active && pKc.sq === mv.to) { pKc.active = false; pKc.sq = null; }
         if (pGi?.active && pGi.sq === mv.to) { pGi.active = false; pGi.sq = null; }
+        if (pMaho?.active && pMaho.sq === mv.to) { pMaho.active = false; pMaho.sq = null; } // lethal capture: Mahoraga falls
         const exec = game.move(mv);
         if (exec?.captured && pGi?.active && !pGi.requiem) pGi.arrow = Math.min(GI_ARROW_MAX, pGi.arrow + 1);
         if (window.SFX && exec) SFX.play(exec.captured ? 'capture' : 'move');
@@ -1155,7 +1156,13 @@ function triggerBotTurn() {
 }
 
 // 7. UI UPDATES & BOARD RENDERING
-function updateAllUI() { updatePanels(); updateEvalBar(); updateHUD(); renderBoard(); }
+// Safety net: a special piece only stays alive while its owner still holds its square
+function syncSpecials() {
+  ['w','b'].forEach(c => [maho, gojo, kc, giorno].forEach(st => {
+    const s = st[c]; if (s?.active && s.sq && game.get(s.sq)?.color !== c) { s.active = false; s.sq = null; }
+  }));
+}
+function updateAllUI() { syncSpecials(); updatePanels(); updateEvalBar(); updateHUD(); renderBoard(); }
 
 function updatePanels() {
   const side = isTwoPlayer ? game.turn() : playerColor;
