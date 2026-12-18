@@ -2371,13 +2371,40 @@ const Victory = (() => {
     return img;
   };
   const ready = img => img && img.complete && img.naturalWidth > 0;
+  // does this browser actually render canvas filters? (Safari keeps the property but draws nothing different)
+  const FILTER_OK = (() => { try { const cv = document.createElement('canvas'); cv.width = cv.height = 9; const x = cv.getContext('2d'); x.filter = 'blur(2px)'; x.fillStyle = '#fff'; x.fillRect(4, 4, 1, 1); return x.getImageData(1, 4, 1, 1).data[3] > 0; } catch (e) { return false; } })();
   // filtered character art is rendered once per size and reused (canvas filters are costly per frame)
+  // Canvas filters are ignored by Safari / every iOS browser, so anything that must look right
+  // everywhere (silhouettes, shadows) is made with compositing; CSS filters are only a bonus.
+  function bakeArt(x2, img, spec, pad, s) {
+    const W2 = s + pad * 2;
+    if (spec.startsWith('rim:')) { // outline only: the silhouette grown outward by a fraction of the size
+      const [, f, col] = /^rim:([\d.]+):(.+)$/.exec(spec), t = document.createElement('canvas'); t.width = t.height = W2;
+      bakeArt(t.getContext('2d'), img, 'sil:' + col, pad, s); const o = Math.min(pad - 2, Math.max(1.5, s * +f));
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; x2.drawImage(t, Math.cos(a) * o, Math.sin(a) * o); }
+      x2.globalCompositeOperation = 'destination-out'; x2.drawImage(t, 0, 0); x2.globalCompositeOperation = 'source-over'; return;
+    }
+    if (spec.startsWith('sil:')) { // solid silhouette in one colour
+      x2.drawImage(img, pad, pad, s, s); x2.globalCompositeOperation = 'source-in'; x2.fillStyle = spec.slice(4); x2.fillRect(0, 0, W2, W2);
+      x2.globalCompositeOperation = 'source-over';
+      try { // hard edge: glows and see-through parts either join the shape or drop out
+        const d = x2.getImageData(0, 0, W2, W2), a = d.data; for (let i = 3; i < a.length; i += 4) a[i] = a[i] > 90 ? 255 : 0; x2.putImageData(d, 0, 0);
+      } catch (e) { const t = document.createElement('canvas'); t.width = t.height = W2; t.getContext('2d').drawImage(x2.canvas, 0, 0); for (let i = 0; i < 3; i++) x2.drawImage(t, 0, 0); }
+      return;
+    }
+    const ds = /^drop-shadow\(\s*([-\d.]+)(?:px)?\s+([-\d.]+)(?:px)?\s+([\d.]+)(?:px)?\s+(.+)\)\s*$/.exec(spec);
+    if (ds) { x2.shadowOffsetX = +ds[1]; x2.shadowOffsetY = +ds[2]; x2.shadowBlur = +ds[3] * 2; x2.shadowColor = ds[4]; x2.drawImage(img, pad, pad, s, s); return; }
+    if (FILTER_OK) { x2.filter = spec || 'none'; x2.drawImage(img, pad, pad, s, s); return; }
+    x2.drawImage(img, pad, pad, s, s);
+    const br = /brightness\(([\d.]+)\)/.exec(spec); // approximate a darkening grade
+    if (br && +br[1] < 1) { x2.globalCompositeOperation = 'source-atop'; x2.fillStyle = `rgba(14,4,10,${(1 - +br[1]).toFixed(2)})`; x2.fillRect(0, 0, W2, W2); x2.globalCompositeOperation = 'source-over'; }
+  }
   function drawArt(c, img, filter, x, y, z, alpha = 1) {
     if (!ready(img) || alpha <= .005 || z < 2) return;
     const q = Math.min(2, Math.max(1, (window.devicePixelRatio || 1))), s = Math.round(z * q / 8) * 8 || 8, pad = 24;
     const cache = img._fx || (img._fx = {}), key = filter + '|' + s;
     let cv = cache[key];
-    if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = s + pad * 2; const x2 = cv.getContext('2d'); x2.filter = filter || 'none'; x2.drawImage(img, pad, pad, s, s); cache[key] = cv; }
+    if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = s + pad * 2; bakeArt(cv.getContext('2d'), img, filter || '', pad, s); cache[key] = cv; }
     const k = z / s, a0 = c.globalAlpha; c.globalAlpha = a0 * alpha; c.drawImage(cv, x - pad * k, y - pad * k, cv.width * k, cv.height * k); c.globalAlpha = a0;
   }
 
@@ -2399,7 +2426,10 @@ const Victory = (() => {
     c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.filter = 'none';
     c.fillStyle = `rgb(${tone ? paper : ink})`; c.fillRect(-W, -H, W * 3, H * 3);
     speedLines(c, S, cx, cy, u * .16, 110, 1, tone ? ink : paper, seed);
-    const z = u * 1.05; drawArt(c, img, tone ? 'brightness(0)' : 'brightness(0) invert(1)', cx - z / 2, cy - z * .5, z);
+    // the figure is always solid black; on the dark frame a paper rim cuts it out of the background
+    const z = u * 1.05;
+    if (!tone) { const o = u * .005; for (let i = 0; i < 8; i++) { const a = i * TAU / 8; drawArt(c, img, 'sil:rgb(250,246,236)', cx - z / 2 + Math.cos(a) * o, cy - z * .5 + Math.sin(a) * o, z); } }
+    drawArt(c, img, 'sil:rgb(6,4,10)', cx - z / 2, cy - z * .5, z);
     c.restore();
   }
   const impactAt = (c, S, img, times, seed) => { times.forEach((t0, i) => { if (S.t >= t0 && S.t < t0 + .05) { impactFrame(c, S, img, i % 2, seed + i); S.impact = true; } }); };
@@ -2495,12 +2525,13 @@ const Victory = (() => {
         pre(c, S) {
           S0 = S; const { t, tb, u, cx, cy, W, H } = S; if (tb >= 0) return;
           const n = TK.filter(k => t >= k).length, fade = 1 - sstep(B - .15, B, t);
-          // the Divine General looms beneath his wheel
+          // the Divine General looms beneath his wheel: a black silhouette with a gold rim (the wheel is drawn over him)
           {
             const Rw = u * .19, Z = Rw * 45 / 5.1, wy = cy - u * .02, rise = u * .3 * (1 - eOut(lin(0, 1.6, t))), X0 = cx - Z / 2, Y0 = wy - Z * 7.2 / 45 + rise, ap = sstep(0, .8, t) * fade;
             c.save(); c.globalCompositeOperation = 'source-over';
-            drawArt(c, img, 'brightness(0) invert(1) sepia(1) saturate(6) hue-rotate(-8deg) blur(3px)', X0 - Z * .006, Y0 - Z * .008, Z * 1.012, .45 * ap);
-            drawArt(c, img, 'brightness(.14) saturate(.5)', X0, Y0, Z, .92 * ap); c.restore();
+            drawArt(c, img, 'sil:rgb(7,5,11)', X0, Y0, Z, .96 * ap);
+            c.globalCompositeOperation = 'lighter'; drawArt(c, img, 'rim:.004:rgb(251,191,36)', X0, Y0, Z, (.55 + .2 * Math.sin(t * 3)) * ap);
+            c.restore();
           }
           // light shafts falling from the wheel
           c.save(); c.globalCompositeOperation = 'lighter';
@@ -2566,7 +2597,11 @@ const Victory = (() => {
             const oc = this._rw || (this._rw = document.createElement('canvas')); if (oc.width !== c.canvas.width || oc.height !== c.canvas.height) { oc.width = c.canvas.width; oc.height = c.canvas.height; }
             const o = oc.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, oc.width, oc.height); o.setTransform(c.getTransform());
             this.pre.call(this, o, S2); base(o, S2);
-            c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'grayscale(.75) contrast(1.15) brightness(.9)'; c.globalAlpha = .85; c.drawImage(oc, 0, 0); c.restore();
+            c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+            if (FILTER_OK) { c.filter = 'grayscale(.75) contrast(1.15) brightness(.9)'; c.globalAlpha = .85; c.drawImage(oc, 0, 0); }
+            else { c.globalAlpha = .85; c.drawImage(oc, 0, 0); c.globalAlpha = .75; c.globalCompositeOperation = 'saturation'; c.fillStyle = 'rgb(128,128,128)'; c.fillRect(0, 0, oc.width, oc.height);
+              c.globalCompositeOperation = 'source-over'; c.globalAlpha = .1; c.fillStyle = '#000'; c.fillRect(0, 0, oc.width, oc.height); }
+            c.restore();
             // rewind scan lines
             const R = rngFor(Math.floor(t * 30)); c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 14; i++) { const y = R() * S.H; c.fillStyle = `rgba(253,224,71,${.08 + R() * .12})`; c.fillRect(0, y, S.W, 1 + R() * 3); } c.restore();
             return;
@@ -2746,15 +2781,25 @@ const Victory = (() => {
     const fx = r.fx, c = r.ctx, cv = r.cv, tb = t - fx.B;
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.filter = 'none';
     const bl = offscreen(r, 'bloom', Math.max(1, Math.round(cv.width / 4)), Math.max(1, Math.round(cv.height / 4)));
-    bl.x.globalCompositeOperation = 'copy'; bl.x.filter = 'blur(5px)'; bl.x.drawImage(cv, 0, 0, bl.cv.width, bl.cv.height); bl.x.filter = 'none';
+    bl.x.globalCompositeOperation = 'copy';
+    if (FILTER_OK) { bl.x.filter = 'blur(5px)'; bl.x.drawImage(cv, 0, 0, bl.cv.width, bl.cv.height); bl.x.filter = 'none'; }
+    else { // blur by shrinking and growing again
+      const sm = offscreen(r, 'bloom2', Math.max(1, Math.round(bl.cv.width / 4)), Math.max(1, Math.round(bl.cv.height / 4)));
+      sm.x.globalCompositeOperation = 'copy'; sm.x.imageSmoothingEnabled = bl.x.imageSmoothingEnabled = true; bl.x.drawImage(cv, 0, 0, bl.cv.width, bl.cv.height); sm.x.drawImage(bl.cv, 0, 0, sm.cv.width, sm.cv.height); bl.x.drawImage(sm.cv, 0, 0, bl.cv.width, bl.cv.height);
+    }
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = r.S.impact ? 0 : fx.cine ? .5 : .32; if (c.globalAlpha) c.drawImage(bl.cv, 0, 0, cv.width, cv.height);
     if (fx.cine && tb >= 0 && tb < .55) {
       const k = 1 - tb / .55, d = Math.round(11 * k * r.dpr), cp = offscreen(r, 'chroma', cv.width, cv.height);
       cp.x.globalCompositeOperation = 'copy'; cp.x.drawImage(cv, 0, 0);
       c.globalAlpha = .42 * k;
-      c.filter = 'sepia(1) saturate(9) hue-rotate(-45deg)'; c.drawImage(cp.cv, -d, 0);
-      c.filter = 'sepia(1) saturate(9) hue-rotate(150deg)'; c.drawImage(cp.cv, d, 0);
-      c.filter = 'none';
+      if (FILTER_OK) {
+        c.filter = 'sepia(1) saturate(9) hue-rotate(-45deg)'; c.drawImage(cp.cv, -d, 0);
+        c.filter = 'sepia(1) saturate(9) hue-rotate(150deg)'; c.drawImage(cp.cv, d, 0);
+        c.filter = 'none';
+      } else { // tint two copies by multiplying, then keep their own alpha
+        const tint = (key, col) => { const o = offscreen(r, key, cv.width, cv.height); o.x.globalCompositeOperation = 'copy'; o.x.drawImage(cp.cv, 0, 0); o.x.globalCompositeOperation = 'multiply'; o.x.fillStyle = col; o.x.fillRect(0, 0, cv.width, cv.height); o.x.globalCompositeOperation = 'destination-in'; o.x.drawImage(cp.cv, 0, 0); return o.cv; };
+        c.drawImage(tint('chR', 'rgb(255,70,40)'), -d, 0); c.drawImage(tint('chB', 'rgb(40,190,255)'), d, 0);
+      }
     }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     const lb = fx.letterbox ? fx.letterbox(t) : 0;
